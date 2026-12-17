@@ -9,7 +9,7 @@ import numpy as np
 # ==========================================================
 # 🌌 INTERFAZ COMPLETA EN MODO OSCURO (CSS PREMIUM)
 # ==========================================================
-st.set_page_config(page_title="NOVA · Wealth Intelligence", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Carteras | Panel de inversión", page_icon="📈", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""
     <style>
@@ -147,116 +147,33 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ==========================================================
-# DESIGN SYSTEM — INVERSIONES / DARK WEALTH
-# ==========================================================
+# Mejoras de presentación, no cambia ningún cálculo ni acceso a datos.
 st.markdown("""
 <style>
-:root {
-  --app-bg: #080d18; --panel: #101a2b; --panel-2: #142137;
-  --line: rgba(148,163,184,.13); --muted: #91a1b8;
-  --text: #edf3fc; --blue: #5794ff; --green: #20c997; --red: #fb7185;
-}
-.stApp { background: radial-gradient(ellipse at 50% -18%, #172b4b 0%, #0b1423 38%, var(--app-bg) 76%) !important; color: var(--text); }
-.main .block-container { max-width: 1600px; padding: 2.2rem 2.6rem 3rem; }
-[data-testid="stHeader"] { background: rgba(8,13,24,.82); }
-[data-testid="stSidebar"] { background: linear-gradient(180deg,#0d1728 0%,#09111e 100%) !important; border-right: 1px solid var(--line); }
-[data-testid="stSidebar"] > div:first-child { padding-top: 1.4rem; }
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #cbd6e6; }
-[data-testid="stSidebar"] hr { border-color: var(--line); margin: 1.35rem 0; }
-[data-testid="stSidebar"] [data-testid="stSelectbox"] label,
-[data-testid="stSidebar"] [data-testid="stFileUploader"] label { color: var(--muted) !important; }
-[data-testid="stSelectbox"] [data-baseweb="select"] > div,
-[data-testid="stTextInput"] input,
-[data-testid="stDateInput"] input { background: #111e31 !important; border-color: #263750 !important; border-radius: 10px !important; }
-.stButton > button { border-radius: 10px; min-height: 2.65rem; font-weight: 650; border: 1px solid #2b3c56; background: #14243a; color: #eaf2ff; transition: all .18s ease; }
-.stButton > button:hover { border-color: var(--blue); color: white; box-shadow: 0 0 0 3px rgba(87,148,255,.10); }
-.stButton > button[kind="primary"] { background: linear-gradient(135deg,#3478ed,#2563eb); border: 0; }
-[data-testid="stFileUploader"] { background: rgba(20,33,55,.65); border: 1px dashed #344967; border-radius: 12px; }
-[data-testid="stFileUploader"] section { background: transparent !important; }
-/* KPI cards: retain existing HTML and elevate the visual treatment */
-.stMarkdown div[style*="background-color: #1e293b"] { background: linear-gradient(145deg,#14233a 0%,#101a2b 100%) !important; border: 1px solid rgba(123,158,207,.20) !important; border-radius: 16px !important; box-shadow: 0 12px 30px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025); }
-/* Tabs as understated navigation */
-[data-testid="stTabs"] { margin-top: 1.25rem; }
-[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 7px; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
-[data-testid="stTabs"] button[data-baseweb="tab"] { background: #101a2b; border: 1px solid transparent; border-radius: 10px; padding: 9px 14px; min-height: 42px; }
-[data-testid="stTabs"] button[data-baseweb="tab"] p { color: #9aabc2 !important; font-size: 13px !important; font-weight: 600 !important; padding: 0 !important; }
-[data-testid="stTabs"] button[aria-selected="true"] { background: rgba(59,130,246,.13) !important; border-color: rgba(87,148,255,.32) !important; }
-[data-testid="stTabs"] button[aria-selected="true"] p { color: #8db8ff !important; font-size: 13px !important; font-weight: 700 !important; }
-[data-testid="stTabs"] [data-testid="stTabHighlight"] { display: none; }
-/* Content surfaces */
-.financial-table-container { background: rgba(16,26,43,.88) !important; border: 1px solid var(--line) !important; border-radius: 15px !important; box-shadow: 0 14px 34px rgba(0,0,0,.12); }
-table.financial-table { font-size: 12.5px !important; }
-table.financial-table thead tr { background: #111e31 !important; }
-table.financial-table th { color: #91a5c1 !important; font-size: 10px !important; letter-spacing: .8px !important; padding: 15px 13px !important; }
-table.financial-table td { padding: 14px 13px !important; border-bottom: 1px solid rgba(148,163,184,.07) !important; }
-table.financial-table tbody tr:nth-of-type(even) { background: rgba(255,255,255,.018) !important; }
-table.financial-table tbody tr:hover { background: rgba(59,130,246,.075) !important; }
-.pos-val { color: #34d399 !important; } .neg-val { color: #fb7185 !important; }
-[data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-[data-testid="stAlert"] { border-radius: 12px; }
-[data-testid="stPlotlyChart"] { background: rgba(16,26,43,.58); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 0; }
-[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] { scroll-margin-top: 20px; }
-@media (max-width: 900px) { .main .block-container { padding: 1.2rem 1rem 2rem; } [data-testid="stTabs"] [data-baseweb="tab-list"] { overflow-x: auto; } }
+.stApp {background:radial-gradient(ellipse at 80% -10%, #152a47 0, #0c1426 44%, #0b1220 100%) !important;}
+[data-testid="stSidebar"] {background:#101b2d !important;border-right:1px solid #283c57 !important;}
+.main .block-container {max-width:1560px;padding-top:1.4rem;padding-bottom:3rem;}
+[data-testid="stHeader"]{background:transparent !important;}
+h1,h2,h3{letter-spacing:-.035em !important;}
+.financial-table-container {border-color: #2a3b55 !important;box-shadow:0 14px 34px rgba(0,0,0,.16) !important;}
+table.financial-table {font-variant-numeric:tabular-nums;}
+table.financial-table th {background:#152239 !important;color:#aebdd5 !important;padding:15px 14px !important;white-space:nowrap;}
+table.financial-table td {padding:13px 14px !important;white-space:nowrap;}
+table.financial-table tbody tr:hover{background:#233655 !important;}
+button[data-baseweb="tab"] p{font-size:15px !important;font-weight:650 !important;}
+button[aria-selected="true"] p{color:#92b9ff !important;}
+[data-testid="stFileUploader"]{border-radius:12px !important;}
+[data-testid="stButton"] button{border-radius:10px;min-height:40px;}
+[data-testid="stSelectbox"] > div > div{border-radius:10px;}
+[data-testid="stPlotlyChart"]{border:1px solid #263852;border-radius:16px;background:rgba(18,31,49,.54);padding:4px;}
+.premium-heading{background:linear-gradient(110deg,#1a2d4b,#111d34 75%);border:1px solid #334661;
+  border-radius:18px;padding:22px 27px;margin:0 0 22px;box-shadow:0 12px 35px rgba(0,0,0,.12);}
+.premium-heading .overline{color:#94b5f9;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase;}
+.premium-heading h1{color:#f4f7ff;font-weight:750;font-size:clamp(23px,2.4vw,32px);margin:4px 0;}
+.premium-heading p{color:#a9b9d3;font-size:13px;margin:0;}
+@media(max-width:650px){.main .block-container{padding-left:.8rem;padding-right:.8rem}.premium-heading{padding:17px}}
 </style>
 """, unsafe_allow_html=True)
-
-# ==========================================================
-# INVERSIONES — COMPONENTES VISUALES V2
-# ==========================================================
-st.markdown("""
-<style>
-:root{--bg:#080d18;--surface:#101a2b;--surface2:#142238;--stroke:#23334b;--muted:#91a1b8;--white:#edf4ff;--blue:#5794ff;--green:#20c997;--red:#fb7185}
-.stApp{background:radial-gradient(ellipse at 48% -15%,#1b3152 0%,#0b1423 38%,#080d18 78%)!important;color:var(--white)}
-.main .block-container{max-width:1680px;padding:1.55rem 2.4rem 3.5rem}
-[data-testid="stHeader"]{background:rgba(8,13,24,.82)}
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#0d1728,#09111e)!important;border-right:1px solid rgba(148,163,184,.13)}
-[data-testid="stSidebar"]>div:first-child{padding-top:1.35rem}
-[data-testid="stSidebar"] hr{border-color:rgba(148,163,184,.13);margin:1.25rem 0}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p{color:#cbd6e6}
-[data-testid="stSidebar"] label{color:#91a1b8!important}
-.stButton>button{border:1px solid #2b3c56;border-radius:11px;background:#14243a;color:#eaf2ff;font-weight:650;min-height:2.7rem;transition:.18s}
-.stButton>button:hover{border-color:#5794ff;color:#fff;box-shadow:0 0 0 3px #5794ff18}
-.stButton>button[kind="primary"]{background:linear-gradient(135deg,#3478ed,#2458ce);border:0}
-[data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stTextInput"] input,[data-testid="stDateInput"] input{background:#111e31!important;border-color:#263750!important;border-radius:10px!important}
-[data-testid="stFileUploader"]{background:#14213788;border:1px dashed #344967;border-radius:13px}
-[data-testid="stFileUploader"] section{background:transparent!important}
-/* Navegación */
-[data-testid="stTabs"]{margin-top:1.5rem}
-[data-testid="stTabs"] [data-baseweb="tab-list"]{gap:8px;border-bottom:1px solid #263750;padding:0 0 11px;overflow-x:auto}
-[data-testid="stTabs"] button[data-baseweb="tab"]{background:#101a2b;border:1px solid #263750;border-radius:10px;padding:10px 16px;min-height:43px}
-[data-testid="stTabs"] button[data-baseweb="tab"] p{color:#9aabc2!important;font-size:12px!important;font-weight:650!important;padding:0!important;white-space:nowrap}
-[data-testid="stTabs"] button[aria-selected="true"]{background:#1b3558!important;border-color:#477ecb!important}
-[data-testid="stTabs"] button[aria-selected="true"] p{color:#a9cbff!important;font-size:12px!important;font-weight:750!important}
-[data-testid="stTabs"] [data-testid="stTabHighlight"]{display:none}
-/* Superficies y tablas */
-.financial-table-container{background:linear-gradient(145deg,#111e31,#0e1828)!important;border:1px solid #263750!important;border-radius:15px!important;box-shadow:0 16px 38px #0003;overflow:hidden}
-table.financial-table{font-size:12.5px!important;border-collapse:separate!important;border-spacing:0!important}
-table.financial-table thead tr{background:#16253b!important}
-table.financial-table th{color:#9eb2cf!important;font-size:10px!important;letter-spacing:.8px!important;padding:16px 13px!important;white-space:nowrap}
-table.financial-table td{padding:14px 13px!important;border-bottom:1px solid #ffffff0b!important;white-space:nowrap}
-table.financial-table tbody tr:nth-child(even){background:#ffffff08!important}
-table.financial-table tbody tr:hover{background:#5794ff12!important}
-.pos-val{color:#34d399!important;font-weight:750}.neg-val{color:#fb7185!important;font-weight:750}
-[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #263750;border-radius:15px;overflow:hidden;background:#101a2b80}
-[data-testid="stPlotlyChart"]{padding:8px 8px 0}
-[data-testid="stAlert"]{border-radius:12px}
-/* KPIs legacy + nuevos */
-.kpi-card{background:linear-gradient(145deg,#172943,#101a2b);border:1px solid #2a405e;border-radius:16px;padding:19px 20px;min-height:126px;box-shadow:0 12px 30px #0003;position:relative;overflow:hidden}
-.kpi-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-42px;top:-50px;background:#5794ff12}
-.kpi-label{font-size:10px;letter-spacing:1.15px;text-transform:uppercase;color:#91a6c4;font-weight:750}
-.kpi-value{font-size:25px;line-height:1.25;font-weight:780;letter-spacing:-.7px;color:#f1f6ff;margin-top:10px}
-.kpi-foot{font-size:11px;color:#91a1b8;margin-top:6px}
-.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:26px 0 13px}
-.section-title{font-size:17px;font-weight:750;color:#eaf2ff;letter-spacing:-.35px}
-.section-sub{font-size:11px;color:#8296b4;margin-top:4px}
-.panel-label{font-size:10px;letter-spacing:1px;color:#8fa5c4;text-transform:uppercase;font-weight:750}
-@media(max-width:900px){.main .block-container{padding:1rem .85rem 2rem}.kpi-value{font-size:21px}[data-testid="stTabs"] [data-baseweb="tab-list"]{gap:5px}}
-</style>
-""", unsafe_allow_html=True)
-
-def section_heading(title, subtitle=""):
-    st.markdown(f'<div class="section-head"><div><div class="section-title">{title}</div><div class="section-sub">{subtitle}</div></div></div>', unsafe_allow_html=True)
 
 def generate_sparkline_svg(values):
     if not isinstance(values, list) or len(values) < 2:
@@ -372,10 +289,6 @@ isin_to_fund_global = load_fondos_dict()
 # SIDEBAR CON PROCESAMIENTO SEGURO DEL CSV
 # ========================================================
 with st.sidebar:
-    st.markdown("""<div style="display:flex;align-items:center;gap:11px;padding:4px 0 18px 0;">
-      <div style="width:38px;height:38px;border-radius:12px;background:#c8f169;display:flex;align-items:center;justify-content:center;color:#0b1308;font-size:19px;font-weight:900;">N</div>
-      <div><div style="font-size:15px;font-weight:800;color:#edf5f2;letter-spacing:1.5px;">NOVA</div><div style="font-size:10px;color:#829994;letter-spacing:1.2px;">WEALTH INTELLIGENCE</div></div>
-    </div>""", unsafe_allow_html=True)
     st.markdown("<h2 style='font-size: 16px; font-weight: 600; color: #f8fafc; margin-bottom: 10px; margin-top: 10px;'>👤 Cartera Activa</h2>", unsafe_allow_html=True)
     usuario = st.selectbox("Elige cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed")
     
@@ -461,11 +374,11 @@ with st.sidebar:
                 
                 df_resumen = pd.DataFrame(resumen_vista)
                 st.markdown("<p style='font-size: 13px; font-weight: 600; color: #cbd5e1; margin-top: 10px;'>📋 Resumen de carga detectado:</p>", unsafe_allow_html=True)
-                st.dataframe(df_resumen, use_container_width=True, hide_index=True)
+                st.dataframe(df_resumen, width="stretch", hide_index=True)
                 
                 c1, c2 = st.columns(2)
                 with c1:
-                    if st.button("👍 Validar y Subir", use_container_width=True, type="primary"):
+                    if st.button("👍 Validar y Subir", width="stretch", type="primary"):
                         if len(filas_para_subir) == 0:
                             st.sidebar.warning("⚠️ No hay filas nuevas que subir. Todas ya existen.")
                         else:
@@ -475,7 +388,7 @@ with st.sidebar:
                                 st.cache_data.clear()
                                 st.rerun()
                 with c2:
-                    if st.button("❌ Cancelar", use_container_width=True):
+                    if st.button("❌ Cancelar", width="stretch"):
                         st.cache_data.clear()
                         st.rerun()
                         
@@ -483,7 +396,7 @@ with st.sidebar:
             st.sidebar.error(f"Error al analizar el archivo temporal: {str(e)}")
 
     st.markdown("<hr style='border-color: #1e293b;'>", unsafe_allow_html=True)
-    if st.button("🔄 Actualizar Cotizaciones", use_container_width=True):
+    if st.button("🔄 Actualizar Cotizaciones", width="stretch"):
         with st.spinner("Conectando con mercados..."):
             actualizar_valores()
         st.sidebar.success("Datos actualizados")
@@ -706,273 +619,544 @@ if not portfolio.empty:
         if not portfolio_mes.empty:
             valores_mes = portfolio_mes["value"].tolist()
 
-
-
-# ==========================================================
-# INVERSIONES — NOVA / WEALTH INTELLIGENCE
-# Nueva experiencia de navegación y visualización
-# ==========================================================
-import plotly.express as px
-
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{
- --bg:#070b10;--surface:#0d141d;--surface2:#111c27;--line:#1d2b37;
- --text:#edf5f2;--muted:#82949a;--lime:#c8f169;--mint:#63e6be;
- --red:#ff7185;--green:#63e6be;--cyan:#62c7e8;
-}
-html,body,[class*="css"]{font-family:'Manrope',sans-serif}
-.stApp{background:radial-gradient(ellipse at 75% -15%,#18332d 0%,#0b1518 24%,#070b10 65%)!important;color:var(--text)}
-.main .block-container{max-width:1700px;padding:1.6rem 3.2rem 4rem}
-[data-testid="stHeader"]{background:rgba(7,11,16,.88)}
-[data-testid="stSidebar"]{background:#090f14!important;border-right:1px solid #1c2a30}
-[data-testid="stSidebar"]>div:first-child{padding:1.4rem 1rem}
-[data-testid="stSidebar"] hr{border-color:#1d2b37}
-[data-testid="stSidebar"] label{color:#8da09e!important}
-[data-testid="stSidebar"] [data-baseweb="select"]>div,
-[data-testid="stSidebar"] input{background:#101a20!important;border:1px solid #263a3c!important;border-radius:10px!important}
-[data-testid="stFileUploader"]{background:#101a20;border:1px dashed #344a45;border-radius:12px}
-[data-testid="stFileUploader"] section{background:transparent!important}
-.stButton>button{background:#17251f;border:1px solid #34483c;color:#eaf5e9;border-radius:10px;font-weight:700;min-height:2.65rem}
-.stButton>button:hover{border-color:var(--lime);color:var(--lime)}
-.stButton>button[kind="primary"]{background:var(--lime);color:#10170b;border:0}
-[data-testid="stRadio"]>label{display:none}
-div[role="radiogroup"]{gap:7px;background:#0c1419;border:1px solid #1c2b30;padding:6px;border-radius:14px;width:max-content;max-width:100%}
-div[role="radiogroup"] label{background:transparent;border-radius:9px;padding:7px 15px;color:#91a5a3!important}
-div[role="radiogroup"] label:has(input:checked){background:#c8f169;color:#10170b!important}
-div[role="radiogroup"] label:has(input:checked) p{color:#10170b!important;font-weight:800}
-div[role="radiogroup"] label p{font-size:12px;font-weight:700}
-[data-testid="stPlotlyChart"]{background:#0d151b;border:1px solid #1b2b30;border-radius:18px;padding:9px}
-[data-testid="stDataFrame"]{border:1px solid #203137;border-radius:14px;overflow:hidden}
-[data-testid="stAlert"]{border-radius:12px}
-[data-testid="stSelectbox"] [data-baseweb="select"]>div{background:#101a20!important;border:1px solid #263a3c!important;border-radius:10px!important}
-hr{border-color:#1c2b30!important}
-.nova-eyebrow{font:500 10px 'DM Mono',monospace;letter-spacing:2.3px;color:#a6c76b;text-transform:uppercase}
-.nova-title{font-size:clamp(28px,3vw,43px);line-height:1.08;font-weight:800;letter-spacing:-1.9px;color:#f0f7f1;margin:8px 0}
-.nova-sub{font-size:13px;color:#819493;line-height:1.6}
-.nova-hero{background:linear-gradient(115deg,#14251f 0%,#101b1d 53%,#101820 100%);border:1px solid #30463a;border-radius:22px;padding:28px 30px;position:relative;overflow:hidden;min-height:210px}
-.nova-hero:after{content:'';position:absolute;width:310px;height:310px;border:1px solid #c8f16920;border-radius:50%;right:-75px;top:-145px;box-shadow:0 0 0 35px #c8f16908,0 0 0 75px #c8f16905}
-.nova-balance-label{font:500 10px 'DM Mono',monospace;letter-spacing:1.7px;color:#9eb3a4}
-.nova-balance{font-size:clamp(36px,4.6vw,61px);font-weight:800;letter-spacing:-2.7px;color:#f3f9f2;margin:9px 0 6px}
-.nova-change{font:600 13px 'DM Mono',monospace;color:#c8f169}
-.nova-positive{color:#63e6be!important}
-.nova-negative{color:#ff7185!important}
-.nova-neutral{color:#aabbb2!important}
-.nova-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;font:600 10px 'DM Mono',monospace;white-space:nowrap}
-.nova-pill.up{background:#63e6be18;color:#63e6be;border:1px solid #63e6be30}
-.nova-pill.down{background:#ff718518;color:#ff7185;border:1px solid #ff718530}
-.nova-pill.flat{background:#aabbb212;color:#aabbb2;border:1px solid #aabbb225}
-.nova-panel-value.positive{color:#63e6be}
-.nova-panel-value.negative{color:#ff7185}
-[data-testid="stDataFrame"] [data-testid="glideDataEditor"]{background:#0d151b}
-
-.nova-panel{background:linear-gradient(145deg,#101a20,#0c141a);border:1px solid #1d3035;border-radius:17px;padding:19px 20px;height:100%}
-.nova-panel-label{font:500 10px 'DM Mono',monospace;letter-spacing:1.4px;color:#829994;text-transform:uppercase}
-.nova-panel-value{font-size:23px;font-weight:800;letter-spacing:-.7px;color:#edf5f2;margin-top:12px}
-.nova-panel-foot{font-size:11px;color:#82949a;margin-top:5px}
-.nova-section{font-size:18px;font-weight:800;letter-spacing:-.5px;color:#eaf4ef;margin:28px 0 5px}
-.nova-caption{font-size:11px;color:#7f9290;margin-bottom:13px}
-.nova-mono{font-family:'DM Mono',monospace}
-.nova-tag{display:inline-block;padding:6px 9px;border-radius:7px;background:#c8f16915;color:#c8f169;font:500 10px 'DM Mono',monospace;letter-spacing:.7px}
-.nova-line{height:1px;background:#1d2b30;margin:19px 0}
-@media(max-width:900px){.main .block-container{padding:1rem .8rem 2rem}.nova-hero{padding:22px}.nova-balance{font-size:38px}div[role="radiogroup"]{width:100%;overflow-x:auto}}
-</style>
+# ==========================================
+# VISTA GENERAL Y PANELES
+# ==========================================
+st.markdown(f"""
+<div class="premium-heading">
+  <div class="overline">PANORAMA PATRIMONIAL · INFORME DE CARTERA</div>
+  <h1>Cartera de {usuario}</h1>
+  <p>Capital, rentabilidad, evolución temporal y distribución de inversiones en una única vista.</p>
+</div>
 """, unsafe_allow_html=True)
 
-# Encabezado y navegación principal
-st.markdown("<div class='nova-eyebrow'>NOVA <span style='color:#526b5b'>/</span> PRIVATE WEALTH PLATFORM</div>", unsafe_allow_html=True)
-nav = st.radio("Sección", ["◈  Overview", "▦  Portfolio", "⌁  Intelligence", "⇄  Activity"], horizontal=True, label_visibility="collapsed", key="nova_navigation")
-page = nav.split("  ",1)[1]
+kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 
-# Datos base normalizados para los paneles
-total_value = float(last["value"]) if len(portfolio) else 0.0
-total_invested = float(last["invested"]) if len(portfolio) else 0.0
-total_profit = float(last["profit"]) if len(portfolio) else 0.0
-total_return = (total_profit / total_invested * 100) if total_invested else 0.0
-prev_value = float(portfolio["value"].iloc[-2]) if len(portfolio) > 1 else total_value
-daily_eur = total_value - prev_value
-daily_pct = (daily_eur / prev_value * 100) if prev_value else 0.0
-positive = total_profit >= 0
-accent = "#c8f169" if positive else "#ff7185"
-value_fmt = f"{total_value:,.2f} €"
-profit_fmt = f"{total_profit:+,.2f} €"
-return_fmt = f"{total_return:+.2f}%"
-asof = pd.to_datetime(last["date"]).strftime("%d %b %Y") if len(portfolio) else "Sin datos"
+with kpi1:
+    st.markdown(f"""
+        <div style="background-color: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; height: 104px; display: flex; flex-direction: column; justify-content: center;">
+            <p style="margin: 0; font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">💰 Estado del Capital</p>
+            <p style="margin: 4px 0 0 0; font-size: 22px; font-weight: 700; color: #60a5fa;">
+                {last["value"]:,.2f} €
+            </p>
+            <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8; font-weight: 500;">
+                Invertido: <span style="color: #f8fafc; font-weight: 600;">{last["invested"]:,.2f} €</span>
+            </p>
+        </div>
+    """, unsafe_allow_html=True)
 
-def color_signed(value):
-    """Color semántico para resultados y rentabilidades: verde positivo, rojo negativo."""
-    try:
-        value = float(value)
-        return "color: #63e6be; font-weight: 700" if value > 0 else ("color: #ff7185; font-weight: 700" if value < 0 else "color: #aabbb2")
-    except (TypeError, ValueError):
-        return ""
+with kpi2:
+    rentabilidad_total = (last["profit"] / last["invested"]) * 100 if last["invested"] else 0
+    color_ganancia = "#10b981" if last["profit"] >= 0 else "#f43f5e"
+    st.markdown(f'<div style="background-color: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155;"><p style="margin: 0; font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">🍀 Ganancia acumulada</p><p style="margin: 6px 0 0 0; font-size: 24px; font-weight: 700; color: {color_ganancia};">{last["profit"]:,.2f} € <span style="font-size: 13px; color: #94a3b8;">({rentabilidad_total:.2f}%)</span></p></div>', unsafe_allow_html=True)
 
-# OVERVIEW
-if page == "Overview":
-    st.markdown("<div class='nova-title'>Tu patrimonio,<br>en perspectiva.</div><div class='nova-sub'>Una lectura clara de lo que tienes, cómo evoluciona y qué está impulsando tus resultados.</div>", unsafe_allow_html=True)
-    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-    left, right = st.columns([1.7,1], gap="medium")
-    with left:
-        st.markdown(f"""
-        <div class='nova-hero'>
-          <div class='nova-balance-label'>VALOR TOTAL DE CARTERA · {usuario.upper()}</div>
-          <div class='nova-balance'>{value_fmt}</div>
-          <div class='nova-change' style='color:{'#63e6be' if positive else '#ff7185'}'>{'▲' if positive else '▼'} &nbsp; {profit_fmt} &nbsp; ({return_fmt}) <span style='color:#829994;font-weight:400'>desde el capital aportado</span></div>
-          <div style='position:absolute;bottom:22px;right:28px;color:#91a69b;font:10px DM Mono;z-index:1'>ACTUALIZADO · {asof.upper()}</div>
-        </div>""", unsafe_allow_html=True)
-    with right:
-        st.markdown(f"""
-        <div class='nova-panel' style='min-height:210px'>
-          <div class='nova-panel-label'>Movimiento diario estimado</div>
-          <div class='nova-panel-value' style='color:{'#63e6be' if daily_eur>0 else '#ff7185' if daily_eur<0 else '#aabbb2'}'>{'▲' if daily_eur>0 else '▼' if daily_eur<0 else '—'} {daily_eur:+,.2f} €</div>
-          <div class='nova-panel-foot'><span style='color:{'#63e6be' if daily_pct>0 else '#ff7185' if daily_pct<0 else '#aabbb2'}'>{daily_pct:+.2f}%</span> respecto al último registro disponible</div>
-          <div class='nova-line'></div>
-          <div class='nova-panel-label'>Capital aportado</div>
-          <div style='font-size:20px;font-weight:800;color:#edf5f2;margin-top:7px'>{total_invested:,.2f} €</div>
-        </div>""", unsafe_allow_html=True)
+with kpi3:
+    var_porcentaje = last["1d (%)"]
+    var_euros = last["1d (€)"]
+    color_var = "#10b981" if var_porcentaje >= 0 else "#f43f5e"
+    signo = "+" if var_porcentaje >= 0 else ""
+    st.markdown(f'<div style="background-color: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155;"><p style="margin: 0; font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">⚡ Variación Diaria</p><p style="margin: 6px 0 0 0; font-size: 24px; font-weight: 700; color: {color_var};">{signo}{var_euros:,.2f} € <span style="font-size: 13px; color: #94a3b8;">({signo}{var_porcentaje:.2f}%)</span></p></div>', unsafe_allow_html=True)
 
-    st.markdown("<div class='nova-section'>Trayectoria del patrimonio</div><div class='nova-caption'>Valor de mercado frente a las aportaciones acumuladas</div>", unsafe_allow_html=True)
+with kpi4:
+    color_var_mes = "#10b981" if var_mensual_porcentaje >= 0 else "#f43f5e"
+    signo_mes = "+" if var_mensual_porcentaje >= 0 else ""
+    
+    sparkline_mes_html = ""
+    if len(valores_mes) >= 2:
+        referencia = valores_mes[0]
+        min_v, max_v = min(valores_mes), max(valores_mes)
+        rng = max_v - min_v if max_v != min_v else 1
+        
+        pct_referencia = 100 - (((referencia - min_v) / rng) * 100)
+        pct_referencia = max(5, min(95, pct_referencia))
+        
+        width, height = 150, 35
+        padding = 2
+        points = []
+        for i, v in enumerate(valores_mes):
+            x = padding + (i / (len(valores_mes) - 1)) * (width - 2 * padding)
+            y = (height - padding) - ((v - min_v) / rng) * (height - 2 * padding)
+            points.append(f"{x},{y}")
+        polyline_str = " ".join(points)
+        ultimo_x, ultimo_y = points[-1].split(",")
+        
+        sparkline_mes_html = f"""
+        <div class="sparkline-container" style="width: 100%;">
+            <svg width="100%" height="{height}" viewBox="0 0 {width} {height}" preserveAspectRatio="none" style="display: block;">
+                <defs>
+                    <linearGradient id="bicolorGradientKPI" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#10b981" />
+                        <stop offset="{pct_referencia}%" stop-color="#10b981" />
+                        <stop offset="{pct_referencia}%" stop-color="#f43f5e" />
+                        <stop offset="100%" stop-color="#f43f5e" />
+                    </linearGradient>
+                </defs>
+                <line x1="{padding}" y1="{(height-padding)-((referencia-min_v)/rng)*(height-2*padding)}" x2="{width-padding}" y2="{(height-padding)-((referencia-min_v)/rng)*(height-2*padding)}" stroke="rgba(148, 163, 184, 0.15)" stroke-width="1" stroke-dasharray="2,2" />
+                <polyline fill="none" stroke="url(#bicolorGradientKPI)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{polyline_str}"/>
+                <circle cx="{ultimo_x}" cy="{ultimo_y}" r="3" fill="{color_var_mes}"/>
+            </svg>
+        </div>
+        """.replace("\n", "").strip()
+    
+    elif len(valores_mes) == 1:
+        sparkline_mes_html = f"""
+        <div class="sparkline-container" style="width: 100%; display: flex; align-items: center; justify-content: center;">
+            <svg width="100%" height="35">
+                <circle cx="75" cy="17.5" r="4" fill="#94a3b8" />
+            </svg>
+        </div>
+        """
+
+    kpi4_html = (
+        f'<div style="background-color: #1e293b; padding: 15px 20px; border-radius: 12px; border: 1px solid #334155; height: 104px; display: flex; flex-direction: column; justify-content: center;">'
+        f'<p style="margin: 0; font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">⚡ Variación Mes</p>'
+        f'<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">'
+        f'<div>'
+        f'<p style="margin: 0; font-size: 20px; font-weight: 700; color: {color_var_mes};">{signo_mes}{var_mensual_euros:,.2f} €</p>'
+        f'<p style="margin: 0; font-size: 12px; color: #94a3b8; font-weight: 500;">({signo_mes}{var_mensual_porcentaje:.2f}%)</p>'
+        f'</div>'
+        f'<div style="width: 150px; margin-left: 10px; flex-shrink: 0;">{sparkline_mes_html}</div>'
+        f'</div>'
+        f'</div>'
+    )
+    st.markdown(kpi4_html, unsafe_allow_html=True)
+
+
+st.markdown("<div style='margin-top: 25px;'></div>", unsafe_allow_html=True)
+
+tab_resumen, tab_graficos, tab_evolucion, tab_distribucion, tab_detalles = st.tabs([
+    "📋 Resumen de Fondos", "📈 Gráficos de Evolución", "📊 Historial de Evolución", "⚖️ Distribución", "🔍 Detalle de Aportaciones"
+])
+
+# TAB 1: RESUMEN DE FONDOS
+with tab_resumen:
+    final_html = final.copy()
+    final_html["Invertido"] = final_html["Invertido"].map("{:,.2f} €".format)
+    final_html["Valor actual"] = final_html["Valor actual"].map("{:,.2f} €".format)
+    final_html["Ganancia"] = final_html["Ganancia"].map("{:,.2f} €".format)
+    final_html["Rentabilidad (%)"] = final_html["Rentabilidad (%)"].map("{:.2f} %".format)
+    final_html["1 día (%)"] = final_html["1 día (%)"].map("{:.2f} %".format)
+    final_html["7 días (%)"] = final_html["7 días (%)"].map("{:.2f} %".format)
+    final_html["1 mes (%)"] = final_html["1 mes (%)"].map("{:.2f} %".format)
+    final_html["Precio VL"] = final_html["Precio VL"].map("{:,.2f} €".format)
+    
+    final_html["Última actualización"] = final_html["Última actualización"].apply(lambda x: x.strftime("%d/%m/%Y") if pd.notnull(x) else "")
+    
+    columnas_ordenadas = [
+        "Fondo", "Invertido", "Valor actual", "Ganancia", "Rentabilidad (%)", 
+        "1 día (%)", "7 días (%)", "1 mes (%)", "Tendencia (1m)", "Precio VL", "Última actualización"
+    ]
+    final_html = final_html[columnas_ordenadas]
+    
+    render_financial_table(final_html, cols_color_render=["Ganancia", "1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"])
+
+# TAB 2: GRÁFICOS
+with tab_graficos:
+    start_date = pd.Timestamp("2026-05-18")
+    dense_filtered = dense[dense["date"] >= start_date]
+    
+    if not dense_filtered.empty:
+        portfolio_graph = dense_filtered.groupby("date", as_index=False).agg(invested=("cum_invested", "sum"), value=("market_value", "sum")).sort_values("date")
+        portfolio_graph["profit"] = (portfolio_graph["value"] - portfolio_graph["invested"])
+
+        val_min = min(portfolio_graph["value"].min(), portfolio_graph["invested"].min()) if not portfolio_graph.empty else 0
+        suelo_grafico = val_min * 0.98 
+
+        col_g1, col_g2 = st.columns(2)
+        
+        with col_g1:
+            fig1 = go.Figure()
+            fig1.add_trace(go.Scatter(x=portfolio_graph["date"], y=portfolio_graph["invested"], name="Invertido", mode="lines", line=dict(color="rgba(148, 163, 184, 0.5)", width=1.5, dash="dot")))
+            fig1.add_trace(go.Scatter(x=portfolio_graph["date"], y=portfolio_graph["value"], name="Valor Cartera", mode="lines", line=dict(color="#3b82f6", width=3), fill='tonexty', fillcolor='rgba(59, 130, 246, 0.05)'))
+            fig1.update_layout(title=dict(text="<b>Evolución del Valor Total</b>", font=dict(size=14, color="#cbd5e1")), template="plotly_dark", paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=15, r=15, t=50, b=15), height=450, hovermode="x unified", xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor="rgba(51, 65, 85, 0.4)", range=[suelo_grafico, portfolio_graph["value"].max() * 1.02]))
+            st.plotly_chart(fig1, width="stretch", config={'displayModeBar': False})
+
+        with col_g2:
+            fig2 = go.Figure()
+            fig2.add_trace(go.Scatter(x=portfolio_graph["date"], y=portfolio_graph["profit"], name="Beneficio Neto", mode="lines", line=dict(color="#10b981", width=3), fill='tozeroy', fillcolor='rgba(16, 185, 129, 0.05)'))
+            fig2.update_layout(title=dict(text="<b>Evolución de la Ganancia Neta</b>", font=dict(size=14, color="#cbd5e1")), template="plotly_dark", paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=10, r=10, t=50, b=10), height=450, hovermode="x unified", xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor="rgba(51, 65, 85, 0.5)", autorange=True, rangemode='normal'))
+            st.plotly_chart(fig2, width="stretch", config={'displayModeBar': False})
+    else:
+        st.info("No hay datos históricos disponibles a partir del 18/05/2026.")
+
+# ==========================================================
+# 📊 TAB 3: HISTORIAL DE EVOLUCIÓN (MATRIZ COMPACTA % Y €)
+# ==========================================================
+with tab_evolucion:
     if not portfolio.empty:
-        period = st.selectbox("Ventana temporal", ["Todo el histórico","12 meses","6 meses","90 días","Año actual"], index=0, label_visibility="collapsed", key="nova_period")
-        chart_data = portfolio.copy()
-        end_date = chart_data["date"].max()
-        if period == "12 meses": chart_data = chart_data[chart_data["date"] >= end_date - pd.DateOffset(months=12)]
-        elif period == "6 meses": chart_data = chart_data[chart_data["date"] >= end_date - pd.DateOffset(months=6)]
-        elif period == "90 días": chart_data = chart_data[chart_data["date"] >= end_date - pd.Timedelta(days=90)]
-        elif period == "Año actual": chart_data = chart_data[chart_data["date"].dt.year == end_date.year]
+        # 1. Preparar columnas de control temporal
+        portfolio["year"] = portfolio["date_dt"].dt.year
+        portfolio["month"] = portfolio["date_dt"].dt.month
+        
+        # 2. Obtener los cierres de cada mes
+        cierres_mensuales = portfolio.sort_values("date_dt").groupby(["year", "month"]).last().reset_index()
+        
+        cierres_mensuales["prev_value"] = cierres_mensuales["value"].shift(1)
+        cierres_mensuales["diff_profit"] = cierres_mensuales["profit"].diff(1)
+        
+        # 3. Calcular ambas métricas simultáneamente
+        cierres_mensuales["rent_pct"] = (cierres_mensuales["diff_profit"] / cierres_mensuales["prev_value"]) * 100
+        cierres_mensuales["rent_eur"] = cierres_mensuales["diff_profit"]
+        
+        if not cierres_mensuales.empty:
+            primer_idx = cierres_mensuales.index[0]
+            cierres_mensuales.loc[primer_idx, "rent_pct"] = (cierres_mensuales.loc[primer_idx, "profit"] / cierres_mensuales.loc[primer_idx, "invested"]) * 100 if cierres_mensuales.loc[primer_idx, "invested"] else 0
+            cierres_mensuales.loc[primer_idx, "rent_eur"] = cierres_mensuales.loc[primer_idx, "profit"]
+
+        meses_es = {1: "Enero", 2: "Febrero", 3: "Marzo", 4: "Abril", 5: "Mayo", 6: "Junio", 7: "Julio", 8: "Agosto", 9: "Septiembre", 10: "Octubre", 11: "Noviembre", 12: "Diciembre"}
+        cierres_mensuales["Mes"] = cierres_mensuales["month"].map(meses_es)
+        
+        # 4. Calcular Totales Anuales
+        totales_pct = {}
+        totales_eur = {}
+        for y in cierres_mensuales["year"].unique():
+            datos_y = portfolio[portfolio["year"] == y].sort_values("date_dt")
+            if not datos_y.empty:
+                val_final = datos_y["value"].iloc[-1]
+                prof_final = datos_y["profit"].iloc[-1]
+                
+                datos_ant = portfolio[portfolio["year"] < y].sort_values("date_dt")
+                if not datos_ant.empty:
+                    val_inicial = datos_ant["value"].iloc[-1]
+                    prof_inicial = datos_ant["profit"].iloc[-1]
+                else:
+                    val_inicial = datos_y["invested"].iloc[0]
+                    prof_inicial = 0
+                
+                ganancia_neta_año = prof_final - prof_inicial
+                totales_pct[y] = (ganancia_neta_año / val_inicial) * 100 if val_inicial else 0
+                totales_eur[y] = ganancia_neta_año
+
+        # 5. Pivotar datos
+        pivot_pct = cierres_mensuales.pivot(index="month", columns="year", values="rent_pct").reindex(range(1, 13))
+        pivot_eur = cierres_mensuales.pivot(index="month", columns="year", values="rent_eur").reindex(range(1, 13))
+        
+        years_columns = sorted(list(cierres_mensuales["year"].unique()), reverse=True)
+        
+        # 6. HTML con CSS personalizado inline para controlar el ancho (max-width y margin: auto)
+        html_matriz = """
+        <div class="financial-table-container" style="max-width: 600px; margin: 0 auto 25px auto; border-radius: 16px;">
+            <table class="financial-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="text-align: left; padding-left: 24px; width: 35%;"></th>
+        """
+        for y in years_columns:
+            html_matriz += f'<th style="width: calc(65% / {len(years_columns)});">{y}</th>'
+        html_matriz += '</tr></thead><tbody>'
+        
+        # --- FILA DE TOTALES ---
+        html_matriz += '<tr style="background-color: #0f172a; border-bottom: 2px solid #334155; font-size: 15px;">'
+        html_matriz += '<td style="font-weight: 700; text-align: left; padding-left: 24px; color: #ffffff;">Total</td>'
+        for y in years_columns:
+            p_val = totales_pct.get(y, None)
+            e_val = totales_eur.get(y, None)
+            
+            if p_val is not None and e_val is not None:
+                clase = ' class="pos-val"' if p_val > 0 else (' class="neg-val"' if p_val < 0 else '')
+                signo = '+' if p_val > 0 else ''
+                html_matriz += f'<td style="padding: 12px 16px;">' \
+                               f'<div{clase} style="font-size: 15px;">{signo}{p_val:.2f} %</div>' \
+                               f'<div style="font-size: 11px; color: #94a3b8; margin-top: 2px; font-weight: 400;">{signo}{e_val:,.2f} €</div>' \
+                               f'</td>'
+            else:
+                html_matriz += '<td>-</td>'
+        html_matriz += '</tr>'
+        
+        # --- FILAS DE LOS MESES ---
+        for m_num in range(1, 13):
+            nombre_mes = meses_es[m_num]
+            html_matriz += '<tr>'
+            html_matriz += f'<td style="text-align: left; padding-left: 24px; color: #cbd5e1; font-weight: 600;">{nombre_mes}</td>'
+            
+            for y in years_columns:
+                p_val = pivot_pct.loc[m_num, y] if y in pivot_pct.columns else None
+                e_val = pivot_eur.loc[m_num, y] if y in pivot_eur.columns else None
+                
+                if pd.notnull(p_val) and pd.notnull(e_val):
+                    clase = ' class="pos-val"' if p_val > 0 else (' class="neg-val"' if p_val < 0 else '')
+                    signo = '+' if p_val > 0 else ''
+                    html_matriz += f'<td style="padding: 10px 16px;">' \
+                                   f'<div{clase}>{signo}{p_val:.2f} %</div>' \
+                                   f'<div style="font-size: 11px; color: #94a3b8; margin-top: 2px; font-weight: 400;">{signo}{e_val:,.2f} €</div>' \
+                                   f'</td>'
+                else:
+                    html_matriz += '<td style="color: #475569;">-</td>'
+            html_matriz += '</tr>'
+            
+        html_matriz += '</tbody></table></div>'
+        
+        st.write(html_matriz, unsafe_allow_html=True)
+    else:
+        st.info("No hay datos suficientes para generar la matriz de rendimiento.")
+
+# TAB 4: DISTRIBUCIÓN
+with tab_distribucion:
+    import plotly.express as px
+    colores_premium = ["#2563eb", "#059669", "#4f46e5", "#7c3aed", "#e11d48", "#0891b2", "#d97706"]
+    
+    fig_pie = px.pie(
+        datos_circular, 
+        values="Valor actual", 
+        names="Fondo",
+        hole=0.40, 
+        color_discrete_sequence=colores_premium
+    )
+    
+    fig_pie.update_layout(
+        template="plotly_dark",
+        paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)',
+        showlegend=False,
+        margin=dict(t=10, b=10, l=10, r=10),
+        height=600 
+    )
+    
+    fig_pie.update_traces(
+        textinfo='percent+label', 
+        textposition='inside',
+        insidetextorientation='radial',
+        textfont=dict(size=14, color="#ffffff", family="Inter, sans-serif", weight="bold"),
+        marker=dict(
+            line=dict(color='#0b111e', width=4), 
+            colors=colores_premium
+        ),
+        pull=[0.03] * len(datos_circular), 
+        hovertemplate="<b>%{label}</b><br>Valor: %{value:,.2f} €<br>Porcentaje: %{percent}<extra></extra>"
+    )
+    
+    _, col_grande, _ = st.columns([0.3, 3.4, 0.3])
+    with col_grande:
+        st.plotly_chart(fig_pie, width="stretch", config={'displayModeBar': False})
+
+# ==========================================================
+# TAB 5: DETALLE DE APORTACIONES
+# ==========================================================
+with tab_detalles:
+
+    col_select, _ = st.columns([1.5, 2])
+
+    with col_select:
+        fondo_seleccionado = st.selectbox(
+            "Filtrar por fondo específico:",
+            ["Todos"] + sorted(df["fund"].dropna().unique().tolist())
+        )
+
+    df_detalles_filtrado = (
+        df.copy()
+        if fondo_seleccionado == "Todos"
+        else df[df["fund"] == fondo_seleccionado].copy()
+    )
+
+    # ==========================================================
+    # GRÁFICO
+    # ==========================================================
+    if fondo_seleccionado != "Todos" and not df_detalles_filtrado.empty:
+
+        graf = df_detalles_filtrado.sort_values("date").copy()
+
+        ultimo_vl = graf["current_price"].iloc[0]
+
+        # ------------------------------------
+        # Histórico del VL
+        # ------------------------------------
+        hist = (
+            hist_df[hist_df["fund"] == fondo_seleccionado][["date", "vl"]]
+            .sort_values("date")
+            .copy()
+        )
+
+        if hist.empty:
+
+            hist = (
+                graf[["date", "price"]]
+                .rename(columns={"price": "vl"})
+            )
+
+        else:
+
+            primera_fecha_vl = hist["date"].min()
+
+            compras = (
+                graf[graf["date"] <= primera_fecha_vl][["date", "price"]]
+                .rename(columns={"price": "vl"})
+            )
+
+            hist = pd.concat(
+                [compras, hist],
+                ignore_index=True
+            )
+
+            hist = (
+                hist.sort_values("date")
+                    .groupby("date", as_index=False)
+                    .last()
+            )
+
+            hist["vl"] = hist["vl"].ffill()
+
+        # ------------------------------------
+        # Color de las compras
+        # ------------------------------------
+        graf["Color"] = np.where(
+            graf["price"] <= ultimo_vl,
+            "#10b981",
+            "#ef4444"
+        )
+
+        # ------------------------------------
+        # Tamaño según importe invertido
+        # ------------------------------------
+        tam_min = 10
+        tam_max = 35
+
+        if graf["amount"].max() == graf["amount"].min():
+
+            graf["size"] = 18
+
+        else:
+
+            graf["size"] = (
+                tam_min
+                + (
+                    (graf["amount"] - graf["amount"].min())
+                    /
+                    (graf["amount"].max() - graf["amount"].min())
+                )
+                * (tam_max - tam_min)
+            )
+
+        # ------------------------------------
+        # Gráfico
+        # ------------------------------------
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=chart_data["date"],y=chart_data["value"],name="Patrimonio",mode="lines",line=dict(color=("#63e6be" if total_profit>=0 else "#ff7185"),width=3),fill="tozeroy",fillcolor=("rgba(99,230,190,.09)" if total_profit>=0 else "rgba(255,113,133,.09)"),hovertemplate="%{x|%d %b %Y}<br><b>%{y:,.2f} €</b><extra></extra>"))
-        fig.add_trace(go.Scatter(x=chart_data["date"],y=chart_data["invested"],name="Aportaciones",mode="lines",line=dict(color="#71868b",width=1.5,dash="dot"),hovertemplate="%{x|%d %b %Y}<br>%{y:,.2f} €<extra></extra>"))
-        fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=390,margin=dict(l=12,r=20,t=18,b=12),hovermode="x unified",font=dict(family="Manrope",color="#91a5a0"),legend=dict(orientation="h",y=1.12,x=0),xaxis=dict(showgrid=False),yaxis=dict(showgrid=True,gridcolor="#203038",tickprefix="€ ",tickformat=",.0f"))
-        st.plotly_chart(fig,use_container_width=True,config={"displayModeBar":False})
+
+        # Evolución del VL
+
+        fig.add_trace(
+            go.Scatter(
+                x=hist["date"],
+                y=hist["vl"],
+                mode="lines",
+                name="VL",
+                line=dict(
+                    color="#3b82f6",
+                    width=3
+                )
+            )
+        )
+
+        # Línea VL actual
+
+        fig.add_hline(
+            y=ultimo_vl,
+            line_dash="dash",
+            line_color="#60a5fa",
+            annotation_text=f"VL actual: {ultimo_vl:.2f} €",
+            annotation_position="top right"
+        )
+
+        # Compras
+
+        fig.add_trace(
+            go.Scatter(
+                x=graf["date"],
+                y=graf["price"],
+                mode="markers",
+                name="Aportaciones",
+                marker=dict(
+                    color=graf["Color"],
+                    size=graf["size"],
+                    sizemode="diameter",
+                    opacity=0.90,
+                    line=dict(
+                        color="white",
+                        width=1.5
+                    )
+                ),
+                customdata=np.stack(
+                    (
+                        graf["amount"],
+                        graf["units"],
+                        graf["beneficio"],
+                        graf["rentabilidad"]
+                    ),
+                    axis=-1
+                ),
+                hovertemplate=
+                    "<b>%{x|%d/%m/%Y}</b><br>"
+                    "Precio compra: %{y:.4f} €<br>"
+                    "Importe: %{customdata[0]:.2f} €<br>"
+                    "Participaciones: %{customdata[1]:.4f}<br>"
+                    "Ganancia: %{customdata[2]:.2f} €<br>"
+                    "Rentabilidad: %{customdata[3]:.2f}%<extra></extra>"
+            )
+        )
+
+        fig.update_layout(
+
+            title=f"{fondo_seleccionado}",
+
+            template="plotly_dark",
+
+            paper_bgcolor="rgba(0,0,0,0)",
+
+            plot_bgcolor="rgba(0,0,0,0)",
+
+            height=600,
+
+            hovermode="closest",
+
+            xaxis_title="Fecha",
+
+            yaxis_title="Valor liquidativo (€)",
+
+            legend=dict(
+                orientation="h",
+                y=1.02,
+                x=0
+            )
+
+        )
+
+        fig.update_xaxes(showgrid=False)
+
+        fig.update_yaxes(
+            gridcolor="rgba(51,65,85,0.35)"
+        )
+
+        st.plotly_chart(
+            fig,
+            width="stretch",
+            config={"displayModeBar": False}
+        )
+
+    # ==========================================================
+    # TABLA
+    # ==========================================================
+
+    if not df_detalles_filtrado.empty:
+
+        df_detalles_filtrado = df_detalles_filtrado.sort_values(
+            "date",
+            ascending=False
+        )
+
+        df_detalles_html = pd.DataFrame()
+
+        df_detalles_html["Fecha"] = df_detalles_filtrado["date"].dt.strftime("%d/%m/%Y")
+        df_detalles_html["Fondo"] = df_detalles_filtrado["fund"]
+        df_detalles_html["Invertido"] = df_detalles_filtrado["amount"].map("{:,.2f} €".format)
+        df_detalles_html["Precio Compra"] = df_detalles_filtrado["price"].map("{:,.4f} €".format)
+        df_detalles_html["Participaciones"] = df_detalles_filtrado["units"].map("{:,.4f}".format)
+        df_detalles_html["Valor Actual"] = df_detalles_filtrado["valor_actual"].map("{:,.2f} €".format)
+        df_detalles_html["Ganancia"] = df_detalles_filtrado["beneficio"].map("{:,.2f} €".format)
+        df_detalles_html["Rentabilidad"] = df_detalles_filtrado["rentabilidad"].map("{:.2f} %".format)
+
+        render_financial_table(
+            df_detalles_html,
+            cols_color_render=["Ganancia", "Rentabilidad"]
+        )
+
     else:
-        st.info("Todavía no hay histórico suficiente para mostrar la evolución.")
-
-    c1,c2,c3 = st.columns(3)
-    for col,(label,val,foot,cls) in zip([c1,c2,c3],[
-        ("RENTABILIDAD TOTAL",return_fmt,"Sobre el capital aportado","positive" if total_return>0 else "negative" if total_return<0 else ""),
-        ("RESULTADO ACUMULADO",profit_fmt,"Beneficio o pérdida latente","positive" if total_profit>0 else "negative" if total_profit<0 else ""),
-        ("FONDOS EN CARTERA",str(len(resumen)),"Posiciones con movimientos registrados","")]):
-        with col:
-            st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{label}</div><div class='nova-panel-value {cls}'>{val}</div><div class='nova-panel-foot'>{foot}</div></div>",unsafe_allow_html=True)
-
-    st.markdown("<div class='nova-section'>Mapa de posiciones</div><div class='nova-caption'>Las posiciones que más contribuyen al valor total de la cartera</div>",unsafe_allow_html=True)
-    mix = resumen.copy()
-    mix = mix[mix["valor_actual"].fillna(0)>0].sort_values("valor_actual",ascending=False)
-    if not mix.empty:
-        col_a,col_b = st.columns([1.05,1.4],gap="large")
-        with col_a:
-            fig_d = go.Figure(go.Pie(labels=mix["fund"],values=mix["valor_actual"],hole=.78,sort=False,textinfo="none",marker=dict(colors=["#c8f169","#63e6be","#62c7e8","#b59cff","#f3b86b","#ee8ca6","#7f9da8"],line=dict(color="#0d151b",width=3)),hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<br>%{percent}<extra></extra>"))
-            fig_d.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=310,margin=dict(l=5,r=5,t=5,b=5),showlegend=True,legend=dict(font=dict(size=10,color="#aabbb2")),annotations=[dict(text=f"{total_value:,.0f} €",x=.5,y=.5,font=dict(size=17,color="#edf5f2"),showarrow=False)])
-            st.plotly_chart(fig_d,use_container_width=True,config={"displayModeBar":False})
-        with col_b:
-            for _,r in mix.head(7).iterrows():
-                weight = (r["valor_actual"]/total_value*100) if total_value else 0
-                st.markdown(f"""<div style='padding:10px 0;border-bottom:1px solid #1d2b30'>
-                <div style='display:flex;justify-content:space-between;gap:12px'><span style='font-size:12px;font-weight:700;color:#e6f0e9'>{r['fund']}</span><span class='nova-mono' style='font-size:11px;color:#dce9df'>{r['valor_actual']:,.2f} €</span></div>
-                <div style='height:4px;background:#25343a;border-radius:8px;margin:8px 0'><div style='height:100%;width:{min(weight,100):.2f}%;background:#c8f169;border-radius:8px'></div></div>
-                <div style='font:10px DM Mono;color:#829994'>{weight:.1f}% DEL PATRIMONIO</div></div>""",unsafe_allow_html=True)
-
-# PORTFOLIO
-elif page == "Portfolio":
-    st.markdown("<div class='nova-title'>Portfolio</div><div class='nova-sub'>Cada posición, sus resultados y su peso real dentro de tu patrimonio.</div>",unsafe_allow_html=True)
-    st.markdown("<div style='height:15px'></div>",unsafe_allow_html=True)
-    positions = resumen.copy().sort_values("valor_actual",ascending=False)
-    if not positions.empty:
-        positions["Peso"] = positions["valor_actual"]/positions["valor_actual"].sum()*100
-        positions["Rentabilidad"] = positions["rentabilidad"]
-        positions["Resultado"] = positions["beneficio"]
-        show = positions[["fund","valor_actual","invertido","beneficio","rentabilidad","Peso"]].rename(columns={"fund":"Fondo","valor_actual":"Valor actual (€)","invertido":"Aportado (€)","beneficio":"Resultado (€)","rentabilidad":"Rentabilidad (%)","Peso":"Peso (%)"})
-        styled_show=show.style.map(color_signed,subset=["Resultado (€)","Rentabilidad (%)"])
-        st.dataframe(styled_show,use_container_width=True,hide_index=True,column_config={
-            "Valor actual (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "Aportado (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "Resultado (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "Rentabilidad (%)":st.column_config.NumberColumn(format="%.2f %%"),
-            "Peso (%)":st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f %%")
-        })
-        st.markdown("<div class='nova-section'>Explorar una posición</div><div class='nova-caption'>Análisis individual del fondo seleccionado</div>",unsafe_allow_html=True)
-        selected = st.selectbox("Seleccionar fondo",positions["fund"].tolist(),label_visibility="collapsed",key="nova_fund")
-        row = positions[positions["fund"]==selected].iloc[0]
-        a,b,c,d = st.columns(4)
-        vals=[("VALOR ACTUAL",row["valor_actual"],"€",""),("CAPITAL APORTADO",row["invertido"],"€",""),("RESULTADO",row["beneficio"],"€","positive" if row["beneficio"]>0 else "negative" if row["beneficio"]<0 else ""),("RENTABILIDAD",row["rentabilidad"],"%","positive" if row["rentabilidad"]>0 else "negative" if row["rentabilidad"]<0 else "")]
-        for col,(lab,v,suf,cls) in zip([a,b,c,d],vals):
-            with col: st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value {cls}'>{v:,.2f} {suf}</div></div>",unsafe_allow_html=True)
-        hist_one=hist_df[hist_df["fund"]==selected].sort_values("date")
-        if not hist_one.empty:
-            f=go.Figure(go.Scatter(x=hist_one["date"],y=hist_one["vl"],mode="lines",line=dict(color="#c8f169",width=2.7),fill="tozeroy",fillcolor="rgba(200,241,105,.07)",hovertemplate="%{x|%d/%m/%Y}<br>%{y:.4f} €<extra></extra>"))
-            f.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=330,margin=dict(l=10,r=10,t=15,b=10),font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038"))
-            st.plotly_chart(f,use_container_width=True,config={"displayModeBar":False})
-    else: st.info("No hay posiciones para mostrar.")
-
-# INTELLIGENCE
-elif page == "Intelligence":
-    st.markdown("<div class='nova-title'>Intelligence</div><div class='nova-sub'>Lee el comportamiento de tu cartera desde diferentes ángulos.</div>",unsafe_allow_html=True)
-    if not resumen.empty:
-        st.markdown("<div class='nova-section'>Concentración y exposición</div><div class='nova-caption'>Distribución relativa por posición. El área representa el peso de cada fondo.</div>",unsafe_allow_html=True)
-        tree=resumen[resumen["valor_actual"]>0].copy()
-        if not tree.empty:
-            fig_tree=px.treemap(tree,path=["fund"],values="valor_actual",color="rentabilidad",color_continuous_scale=["#ff7185","#182a2c","#c8f169"],color_continuous_midpoint=0)
-            fig_tree.update_traces(textfont=dict(size=14),hovertemplate="<b>%{label}</b><br>Valor: %{value:,.2f} €<br>Peso: %{percentRoot:.1%}<extra></extra>")
-            fig_tree.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=440,margin=dict(l=5,r=5,t=5,b=5),font=dict(family="Manrope",color="#edf5f2"),coloraxis_colorbar=dict(title="Rentabilidad",ticksuffix="%"))
-            st.plotly_chart(fig_tree,use_container_width=True,config={"displayModeBar":False})
-    if not portfolio.empty:
-        st.markdown("<div class='nova-section'>Rendimiento mensual</div><div class='nova-caption'>Resultado mensual estimado en euros y porcentaje sobre el valor previo.</div>",unsafe_allow_html=True)
-        hist_month=portfolio.copy()
-        hist_month["year"]=hist_month["date"].dt.year
-        hist_month["month"]=hist_month["date"].dt.month
-        monthly=hist_month.groupby(["year","month"],as_index=False).last().sort_values(["year","month"])
-        monthly["previous"]=monthly["value"].shift(1)
-        monthly["monthly_pct"]=(monthly["profit"].diff()/monthly["previous"])*100
-        monthly["monthly_eur"]=monthly["profit"].diff()
-        if len(monthly):
-            monthly.loc[monthly.index[0],"monthly_pct"]=(monthly.iloc[0]["profit"]/monthly.iloc[0]["invested"]*100) if monthly.iloc[0]["invested"] else 0
-            monthly.loc[monthly.index[0],"monthly_eur"]=monthly.iloc[0]["profit"]
-            monthly["month_name"]=monthly["date"].dt.strftime("%b")
-            figm=go.Figure(go.Bar(x=monthly["date"],y=monthly["monthly_pct"],marker_color=["#c8f169" if x>=0 else "#ff7185" for x in monthly["monthly_pct"]],customdata=monthly["monthly_eur"],hovertemplate="%{x|%b %Y}<br><b>%{y:+.2f}%</b><br>%{customdata:+,.2f} €<extra></extra>"))
-            figm.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=330,margin=dict(l=10,r=10,t=15,b=10),font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038",ticksuffix="%"),shapes=[dict(type="line",x0=0,x1=1,xref="paper",y0=0,y1=0,line=dict(color="#71868b",width=1,dash="dot"))])
-            st.plotly_chart(figm,use_container_width=True,config={"displayModeBar":False})
-    # Métricas por fondo
-    st.markdown("<div class='nova-section'>Pulso de las posiciones</div><div class='nova-caption'>Variación del último valor liquidativo disponible frente a referencias anteriores.</div>",unsafe_allow_html=True)
-    pulse=final[["Fondo","1 día (%)","7 días (%)","1 mes (%)","Rentabilidad (%)"]].copy()
-    pct_cols=["1 día (%)","7 días (%)","1 mes (%)","Rentabilidad (%)"]
-    pulse_style=pulse.style.map(color_signed,subset=pct_cols)
-    st.dataframe(pulse_style,use_container_width=True,hide_index=True,column_config={c:st.column_config.NumberColumn(format="%.2f %%") for c in pct_cols})
-
-# ACTIVITY
-else:
-    st.markdown("<div class='nova-title'>Activity</div><div class='nova-sub'>El recorrido de tus aportaciones y el efecto que han tenido en cada posición.</div>",unsafe_allow_html=True)
-    fund_filter=st.selectbox("Filtrar movimientos",["Todos"]+sorted(df["fund"].dropna().unique().tolist()),label_visibility="collapsed",key="nova_activity_filter")
-    tx=df.copy() if fund_filter=="Todos" else df[df["fund"]==fund_filter].copy()
-    tx=tx.sort_values("date",ascending=False)
-    if not tx.empty:
-        total_tx=float(tx["amount"].sum())
-        n_tx=len(tx)
-        ca,cb,cc=st.columns(3)
-        for col,(lab,val,unit) in zip([ca,cb,cc],[("MOVIMIENTOS",n_tx,""),("CAPITAL APORTADO",total_tx," €"),("FONDOS DISTINTOS",tx["fund"].nunique(),"")]):
-            with col: st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value'>{val:,.2f}{unit}</div></div>",unsafe_allow_html=True)
-        st.markdown("<div class='nova-section'>Historial de compras</div><div class='nova-caption'>Cada punto representa una aportación. El tamaño refleja su importe.</div>",unsafe_allow_html=True)
-        if fund_filter!="Todos":
-            hist_one=hist_df[hist_df["fund"]==fund_filter].sort_values("date")
-            if not hist_one.empty:
-                figtx=go.Figure()
-                figtx.add_trace(go.Scatter(x=hist_one["date"],y=hist_one["vl"],mode="lines",name="Valor liquidativo",line=dict(color="#c8f169",width=2.5)))
-                figtx.add_trace(go.Scatter(x=tx["date"],y=tx["price"],mode="markers",name="Compras",marker=dict(size=10,color="#62c7e8",line=dict(color="#eaf5f2",width=1)),customdata=tx[["amount","units"]],hovertemplate="%{x|%d/%m/%Y}<br>Compra: %{y:.4f} €<br>Importe: %{customdata[0]:,.2f} €<br>Participaciones: %{customdata[1]:.4f}<extra></extra>"))
-                figtx.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=390,margin=dict(l=10,r=10,t=15,b=10),hovermode="closest",font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038"))
-                st.plotly_chart(figtx,use_container_width=True,config={"displayModeBar":False})
-        table=tx[["date","fund","amount","price","units","valor_actual","beneficio","rentabilidad"]].rename(columns={"date":"Fecha","fund":"Fondo","amount":"Importe (€)","price":"VL compra (€)","units":"Participaciones","valor_actual":"Valor actual (€)","beneficio":"Resultado (€)","rentabilidad":"Rentabilidad (%)"})
-        table_style=table.style.map(color_signed,subset=["Resultado (€)","Rentabilidad (%)"])
-        st.dataframe(table_style,use_container_width=True,hide_index=True,column_config={
-            "Fecha":st.column_config.DateColumn(format="DD/MM/YYYY"),
-            "Importe (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "VL compra (€)":st.column_config.NumberColumn(format="%.4f €"),
-            "Participaciones":st.column_config.NumberColumn(format="%.4f"),
-            "Valor actual (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "Resultado (€)":st.column_config.NumberColumn(format="%.2f €"),
-            "Rentabilidad (%)":st.column_config.NumberColumn(format="%.2f %%")
-        })
-    else:
-        st.info("No hay aportaciones registradas para esta cartera.")
-
-st.markdown("<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px DM Mono;letter-spacing:1px'><span>NOVA · WEALTH INTELLIGENCE</span><span>PRIVATE PORTFOLIO VIEW</span></div>",unsafe_allow_html=True)
+        st.info("No se encontraron aportaciones para el criterio seleccionado.")
