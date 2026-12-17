@@ -146,6 +146,61 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
+
+# ==========================================================
+# DESIGN SYSTEM — INVERSIONES / DARK WEALTH
+# ==========================================================
+st.markdown("""
+<style>
+:root {
+  --app-bg: #080d18; --panel: #101a2b; --panel-2: #142137;
+  --line: rgba(148,163,184,.13); --muted: #91a1b8;
+  --text: #edf3fc; --blue: #5794ff; --green: #20c997; --red: #fb7185;
+}
+.stApp { background: radial-gradient(ellipse at 50% -18%, #172b4b 0%, #0b1423 38%, var(--app-bg) 76%) !important; color: var(--text); }
+.main .block-container { max-width: 1600px; padding: 2.2rem 2.6rem 3rem; }
+[data-testid="stHeader"] { background: rgba(8,13,24,.82); }
+[data-testid="stSidebar"] { background: linear-gradient(180deg,#0d1728 0%,#09111e 100%) !important; border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] > div:first-child { padding-top: 1.4rem; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #cbd6e6; }
+[data-testid="stSidebar"] hr { border-color: var(--line); margin: 1.35rem 0; }
+[data-testid="stSidebar"] [data-testid="stSelectbox"] label,
+[data-testid="stSidebar"] [data-testid="stFileUploader"] label { color: var(--muted) !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stTextInput"] input,
+[data-testid="stDateInput"] input { background: #111e31 !important; border-color: #263750 !important; border-radius: 10px !important; }
+.stButton > button { border-radius: 10px; min-height: 2.65rem; font-weight: 650; border: 1px solid #2b3c56; background: #14243a; color: #eaf2ff; transition: all .18s ease; }
+.stButton > button:hover { border-color: var(--blue); color: white; box-shadow: 0 0 0 3px rgba(87,148,255,.10); }
+.stButton > button[kind="primary"] { background: linear-gradient(135deg,#3478ed,#2563eb); border: 0; }
+[data-testid="stFileUploader"] { background: rgba(20,33,55,.65); border: 1px dashed #344967; border-radius: 12px; }
+[data-testid="stFileUploader"] section { background: transparent !important; }
+/* KPI cards: retain existing HTML and elevate the visual treatment */
+.stMarkdown div[style*="background-color: #1e293b"] { background: linear-gradient(145deg,#14233a 0%,#101a2b 100%) !important; border: 1px solid rgba(123,158,207,.20) !important; border-radius: 16px !important; box-shadow: 0 12px 30px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025); }
+/* Tabs as understated navigation */
+[data-testid="stTabs"] { margin-top: 1.25rem; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 7px; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+[data-testid="stTabs"] button[data-baseweb="tab"] { background: #101a2b; border: 1px solid transparent; border-radius: 10px; padding: 9px 14px; min-height: 42px; }
+[data-testid="stTabs"] button[data-baseweb="tab"] p { color: #9aabc2 !important; font-size: 13px !important; font-weight: 600 !important; padding: 0 !important; }
+[data-testid="stTabs"] button[aria-selected="true"] { background: rgba(59,130,246,.13) !important; border-color: rgba(87,148,255,.32) !important; }
+[data-testid="stTabs"] button[aria-selected="true"] p { color: #8db8ff !important; font-size: 13px !important; font-weight: 700 !important; }
+[data-testid="stTabs"] [data-testid="stTabHighlight"] { display: none; }
+/* Content surfaces */
+.financial-table-container { background: rgba(16,26,43,.88) !important; border: 1px solid var(--line) !important; border-radius: 15px !important; box-shadow: 0 14px 34px rgba(0,0,0,.12); }
+table.financial-table { font-size: 12.5px !important; }
+table.financial-table thead tr { background: #111e31 !important; }
+table.financial-table th { color: #91a5c1 !important; font-size: 10px !important; letter-spacing: .8px !important; padding: 15px 13px !important; }
+table.financial-table td { padding: 14px 13px !important; border-bottom: 1px solid rgba(148,163,184,.07) !important; }
+table.financial-table tbody tr:nth-of-type(even) { background: rgba(255,255,255,.018) !important; }
+table.financial-table tbody tr:hover { background: rgba(59,130,246,.075) !important; }
+.pos-val { color: #34d399 !important; } .neg-val { color: #fb7185 !important; }
+[data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+[data-testid="stAlert"] { border-radius: 12px; }
+[data-testid="stPlotlyChart"] { background: rgba(16,26,43,.58); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 0; }
+[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] { scroll-margin-top: 20px; }
+@media (max-width: 900px) { .main .block-container { padding: 1.2rem 1rem 2rem; } [data-testid="stTabs"] [data-baseweb="tab-list"] { overflow-x: auto; } }
+</style>
+""", unsafe_allow_html=True)
+
 def generate_sparkline_svg(values):
     if not isinstance(values, list) or len(values) < 2:
         return ""
@@ -260,6 +315,10 @@ isin_to_fund_global = load_fondos_dict()
 # SIDEBAR CON PROCESAMIENTO SEGURO DEL CSV
 # ========================================================
 with st.sidebar:
+    st.markdown("""<div style="display:flex;align-items:center;gap:11px;padding:4px 0 18px 0;">
+      <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#438cff,#2457d6);display:flex;align-items:center;justify-content:center;color:white;font-size:19px;font-weight:800;box-shadow:0 7px 22px rgba(37,99,235,.25);">↗</div>
+      <div><div style="font-size:15px;font-weight:800;color:#edf4ff;letter-spacing:-.3px;">INVERSIONES</div><div style="font-size:10px;color:#8296b4;letter-spacing:1.2px;">PORTFOLIO MANAGER</div></div>
+    </div>""", unsafe_allow_html=True)
     st.markdown("<h2 style='font-size: 16px; font-weight: 600; color: #f8fafc; margin-bottom: 10px; margin-top: 10px;'>👤 Cartera Activa</h2>", unsafe_allow_html=True)
     usuario = st.selectbox("Elige cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed")
     
@@ -589,6 +648,21 @@ if not portfolio.empty:
         
         if not portfolio_mes.empty:
             valores_mes = portfolio_mes["value"].tolist()
+
+
+st.markdown("""
+<div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 25px 0;flex-wrap:wrap;">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;">
+      <div style="width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#438cff,#2457d6);display:flex;align-items:center;justify-content:center;box-shadow:0 7px 22px rgba(37,99,235,.28);font-size:17px;">↗</div>
+      <span style="font-size:12px;letter-spacing:1.7px;font-weight:750;color:#8da7ca;">INVERSIONES <span style="color:#5794ff;">/</span> WEALTH OVERVIEW</span>
+    </div>
+    <div style="font-size:29px;line-height:1.2;font-weight:750;letter-spacing:-1.1px;color:#f1f6ff;">Tu patrimonio, <span style="color:#79aaff;">bajo control.</span></div>
+    <div style="font-size:13px;color:#91a1b8;margin-top:7px;">Seguimiento de cartera, evolución y rendimiento de tus inversiones.</div>
+  </div>
+  <div style="padding:9px 13px;border:1px solid rgba(52,211,153,.22);background:rgba(16,185,129,.07);border-radius:999px;color:#6ee7b7;font-size:11px;font-weight:700;letter-spacing:.35px;">● CARTERA CONECTADA</div>
+</div>
+""", unsafe_allow_html=True)
 
 # ==========================================
 # VISTA GENERAL Y PANELES
