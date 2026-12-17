@@ -89,7 +89,10 @@ def parse_number(series: pd.Series) -> pd.Series:
 
 
 def parse_dates(series: pd.Series) -> pd.Series:
-    return pd.to_datetime(series, dayfirst=True, errors="coerce").dt.normalize()
+    values = series.astype("string").str.strip()
+    european = pd.to_datetime(values, format="%d/%m/%Y", errors="coerce")
+    iso = pd.to_datetime(values, format="%Y-%m-%d", errors="coerce")
+    return european.fillna(iso).dt.normalize()
 
 
 @st.cache_resource(show_spinner=False)
@@ -320,8 +323,8 @@ def sidebar(catalog: pd.DataFrame) -> str:
                 show["date"] = show["date"].dt.strftime("%d/%m/%Y")
                 show["amount"] = show["amount"].apply(euros)
                 st.dataframe(show.rename(columns={"date": "Fecha", "fund": "Fondo", "amount": "Importe"}),
-                             hide_index=True, use_container_width=True, height=220)
-                if st.button("Confirmar importación", type="primary", use_container_width=True, disabled=not rows):
+                             hide_index=True, width="stretch", height=220)
+                if st.button("Confirmar importación", type="primary", width="stretch", disabled=not rows):
                     sheets_client().open_by_key(SHEET_ID).worksheet(SHEETS[user]).append_rows(
                         rows, value_input_option="USER_ENTERED"
                     )
@@ -333,7 +336,7 @@ def sidebar(catalog: pd.DataFrame) -> str:
         st.divider()
         if actualizar_valores is None:
             st.caption("Actualización de cotizaciones no disponible: falta actualizar_valores.py")
-        elif st.button("Actualizar cotizaciones", use_container_width=True):
+        elif st.button("Actualizar cotizaciones", width="stretch"):
             try:
                 with st.spinner("Actualizando valores liquidativos…"):
                     actualizar_valores()
@@ -378,12 +381,16 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
     monthly_change = float(monthly.iloc[-1]["profit_delta"]) if complete and not monthly.empty else np.nan
     monthly_pct = float(monthly.iloc[-1]["return_pct"]) if complete and not monthly.empty else np.nan
 
-    a, b, c, d = st.columns(4)
+    daily = evolution.iloc[-1] if not evolution.empty else None
+    daily_value = float(daily["daily_eur"]) if daily is not None and complete else np.nan
+    daily_percent = float(daily["daily_pct"]) if daily is not None and complete else np.nan
+    a, b, c, d, e = st.columns(5)
     a.metric("Patrimonio actual", euros(value), help="Suma de participaciones × último VL disponible")
     b.metric("Capital aportado", euros(capital), help="Suma de las aportaciones registradas")
     c.metric("Resultado acumulado", euros(profit), pct(gross_return), delta_color="normal")
-    d.metric("Cambio del mes*", euros(monthly_change), pct(monthly_pct))
-    st.markdown('<p class="section-note">* Cambio del resultado no realizado frente al cierre anterior. No equivale a rentabilidad ponderada por flujos (TWR/XIRR).</p>', unsafe_allow_html=True)
+    d.metric("Cambio diario*", euros(daily_value), pct(daily_percent))
+    e.metric("Cambio del mes*", euros(monthly_change), pct(monthly_pct))
+    st.markdown('<p class="section-note">* Cambio diario: variación desde el día anterior descontando aportaciones. Cambio mensual: variación del resultado frente al cierre anterior. No son TWR/XIRR.</p>', unsafe_allow_html=True)
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "Resumen", "Evolución", "Rendimiento mensual", "Distribución", "Operaciones"
@@ -398,7 +405,7 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
                                      "profit": "Resultado", "return_pct": "Rentabilidad", "nav": "VL",
                                      "nav_date": "Fecha VL"})
         st.dataframe(rows[["Fondo", "Aportado", "Valor actual", "Resultado", "Rentabilidad", "1D", "7D", "30D", "VL", "Fecha VL"]],
-                     hide_index=True, use_container_width=True,
+                     hide_index=True, width="stretch",
                      column_config={
                          "Aportado": st.column_config.NumberColumn(format="%.2f €"),
                          "Valor actual": st.column_config.NumberColumn(format="%.2f €"),
@@ -419,6 +426,7 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
         else:
             periods = {"Todo": None, "1 mes": 30, "3 meses": 90, "6 meses": 180, "1 año": 365}
             choice = st.segmented_control("Periodo", list(periods), default="Todo") if hasattr(st, "segmented_control") else st.radio("Periodo", list(periods), horizontal=True)
+            choice = choice if choice in periods else "Todo"
             window = evolution.copy()
             if periods[choice] is not None:
                 window = window[window["date"] >= window["date"].max() - pd.Timedelta(days=periods[choice])]
@@ -429,14 +437,14 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
                                          line=dict(color="#7186A8", width=2, dash="dot")))
                 fig.add_trace(go.Scatter(x=window["date"], y=window["value"], name="Valor cartera", mode="lines",
                                          line=dict(color=COLORS[0], width=3), fill="tonexty", fillcolor="rgba(107,156,255,.09)"))
-                st.plotly_chart(plot_style(fig), use_container_width=True, config={"displayModeBar": False})
+                st.plotly_chart(plot_style(fig), width="stretch", config={"displayModeBar": False})
             with right:
                 fig = go.Figure()
                 fig.add_trace(go.Scatter(x=window["date"], y=window["profit"], name="Resultado acumulado",
                                          mode="lines", line=dict(color=COLORS[1], width=3),
                                          fill="tozeroy", fillcolor="rgba(80,203,169,.10)"))
                 fig.add_hline(y=0, line_color="#60718E", line_width=1)
-                st.plotly_chart(plot_style(fig), use_container_width=True, config={"displayModeBar": False})
+                st.plotly_chart(plot_style(fig), width="stretch", config={"displayModeBar": False})
             st.caption("Se utiliza el último VL conocido de cada fondo. Los días sin cambios de VL pueden mostrar un valor constante.")
 
     with tab3:
@@ -452,7 +460,7 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
             months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
             pivot.index = months
             st.dataframe(pivot.style.format(lambda v: euros(v) if mode == "Euros" else pct(v), na_rep="—")
-                         .background_gradient(cmap="RdYlGn", axis=None), use_container_width=True)
+                         .background_gradient(cmap="RdYlGn", axis=None), width="stretch")
             st.caption("Los porcentajes son cambios del beneficio divididos por el patrimonio al cierre anterior; no son TWR/XIRR. En el primer mes se usa el capital aportado.")
 
     with tab4:
@@ -468,12 +476,12 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
                                   hovertemplate="%{label}<br>%{value:,.2f} € · %{percent}<extra></extra>")
                 fig.update_layout(showlegend=True, legend=dict(orientation="v", y=.5, x=1),
                                   margin=dict(t=10, b=10, l=5, r=5))
-                st.plotly_chart(plot_style(fig, 440), use_container_width=True, config={"displayModeBar": False})
+                st.plotly_chart(plot_style(fig, 440), width="stretch", config={"displayModeBar": False})
             with show2:
                 allocated["Peso"] = allocated["value"] / allocated["value"].sum() * 100
                 allocated = allocated.sort_values("value", ascending=False)
                 st.dataframe(allocated[["fund", "Peso", "value"]].rename(columns={"fund": "Fondo", "value": "Valor"}),
-                             hide_index=True, use_container_width=True,
+                             hide_index=True, width="stretch",
                              column_config={"Peso": st.column_config.ProgressColumn("Peso", min_value=0,max_value=100, format="%.1f %%"),
                                             "Valor": st.column_config.NumberColumn(format="%.2f €")})
             if not complete:
@@ -496,14 +504,14 @@ def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, hist
                                          marker=dict(color=COLORS[1], size=11, line=dict(color="#E9F0FC", width=1.2)),
                                          customdata=np.stack([detailed["amount"], detailed["units"]], axis=-1),
                                          hovertemplate="%{x|%d/%m/%Y}<br>VL compra: %{y:.4f} €<br>Aportación: %{customdata[0]:.2f} €<br>Participaciones: %{customdata[1]:.5f}<extra></extra>"))
-                st.plotly_chart(plot_style(fig, 410), use_container_width=True, config={"displayModeBar": False})
+                st.plotly_chart(plot_style(fig, 410), width="stretch", config={"displayModeBar": False})
         if detailed.empty:
             st.info("No hay operaciones para el filtro seleccionado.")
         else:
             table = detailed.sort_values("date", ascending=False)[["date", "fund", "amount", "price", "units", "isin"]]
             table = table.rename(columns={"date": "Fecha", "fund": "Fondo", "amount": "Importe",
                                           "price": "VL compra", "units": "Participaciones", "isin": "ISIN"})
-            st.dataframe(table, hide_index=True, use_container_width=True,
+            st.dataframe(table, hide_index=True, width="stretch",
                          column_config={"Fecha": st.column_config.DateColumn(format="DD/MM/YYYY"),
                                         "Importe": st.column_config.NumberColumn(format="%.2f €"),
                                         "VL compra": st.column_config.NumberColumn(format="%.4f €"),
