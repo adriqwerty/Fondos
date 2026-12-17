@@ -1020,7 +1020,7 @@ elif page == "Intelligence":
         unsafe_allow_html=True,
     )
     if not resumen.empty:
-        sst.markdown(
+        st.markdown(
             "<div class='nova-section'>Concentración y exposición</div>"
             "<div class='nova-caption'>Distribución relativa por posición. El área representa el peso de cada fondo.</div>",
             unsafe_allow_html=True,
