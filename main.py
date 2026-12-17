@@ -1174,7 +1174,7 @@ else:
         table = tx[["date", "fund", "amount", "price", "units", "valor_actual", "beneficio", "rentabilidad"]].rename(
             columns={
                 "date": "Fecha",
-                "fund": "Fondo",
+                "fund": "Fondo",                      
                 "amount": "Importe (€)",
                 "price": "VL compra (€)",
                 "units": "Participaciones",
