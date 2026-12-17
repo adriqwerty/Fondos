@@ -1020,7 +1020,7 @@ elif page == "Intelligence":
         unsafe_allow_html=True,
     )
     if not resumen.empty:
-        st.markdown(
+        sst.markdown(
             "<div class='nova-section'>Concentración y exposición</div>"
             "<div class='nova-caption'>Distribución relativa por posición. El área representa el peso de cada fondo.</div>",
             unsafe_allow_html=True,
@@ -1036,17 +1036,28 @@ elif page == "Intelligence":
                 color_continuous_midpoint=0,
             )
             fig_tree.update_traces(
-                textfont=dict(size=14),
+                textinfo="label+value+percent root",
+                texttemplate="<b>%{label}</b><br>%{value:,.0f} €<br>%{percentRoot:.1%}",
+                textfont=dict(size=13, family="Manrope"),
+                insidetextfont=dict(color="#edf5f2"),
+                tiling=dict(pad=4),
+                marker=dict(cornerradius=6),
                 hovertemplate="<b>%{label}</b><br>Valor: %{value:,.2f} €<br>Peso: %{percentRoot:.1%}<extra></extra>",
             )
             fig_tree.update_layout(
                 template="plotly_dark",
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                height=440,
-                margin=dict(l=5, r=5, t=5, b=5),
+                height=520,  # Más espacio vertical para que no se aplaste
+                margin=dict(l=12, r=12, t=20, b=16),  # Margen para que no se corten los bordes
                 font=dict(family="Manrope", color="#edf5f2"),
-                coloraxis_colorbar=dict(title="Rentabilidad", ticksuffix="%"),
+                uniformtext=dict(minsize=9, mode="hide"),  # Oculta texto que no quepa en cajas diminutas en lugar de cortarlo
+                coloraxis_colorbar=dict(
+                    title="Rentabilidad",
+                    ticksuffix="%",
+                    thickness=14,
+                    len=0.85,
+                ),
             )
             st.plotly_chart(fig_tree, use_container_width=True, config={"displayModeBar": False})
 
