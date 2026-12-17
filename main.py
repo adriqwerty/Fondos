@@ -11,7 +11,7 @@ import numpy as np
 # 🌌 NOVA · WEALTH INTELLIGENCE (UI REFINADA)
 # ==========================================================
 st.set_page_config(
-    page_title="NOVA 2· Wealth Intelligence",
+    page_title="NOVA · Wealth Intelligence",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -975,6 +975,10 @@ elif page == "Portfolio":
 
         hist_one = hist_df[hist_df["fund"] == selected].sort_values("date")
         if not hist_one.empty:
+            y_min = float(hist_one["vl"].min())
+            y_max = float(hist_one["vl"].max())
+            pad = (y_max - y_min) * 0.08 if y_max != y_min else y_min * 0.05
+
             f = go.Figure(
                 go.Scatter(
                     x=hist_one["date"],
@@ -994,7 +998,12 @@ elif page == "Portfolio":
                 margin=dict(l=10, r=10, t=15, b=10),
                 font=dict(color="#91a5a0"),
                 xaxis=dict(showgrid=False),
-                yaxis=dict(gridcolor="#203038"),
+                yaxis=dict(
+                    gridcolor="#203038",
+                    range=[y_min - pad, y_max + pad],
+                    autorange=False,
+                    fixedrange=False,
+                ),
             )
             st.plotly_chart(f, use_container_width=True, config={"displayModeBar": False})
     else:
@@ -1080,6 +1089,39 @@ elif page == "Intelligence":
                 shapes=[dict(type="line", x0=0, x1=1, xref="paper", y0=0, y1=0, line=dict(color="#71868b", width=1, dash="dot"))],
             )
             st.plotly_chart(figm, use_container_width=True, config={"displayModeBar": False})
+
+            st.markdown(
+                "<div class='nova-section'>Calendario de rentabilidad mensual (%)</div>"
+                "<div class='nova-caption'>Matriz histórica por año y mes con el resultado acumulado anual.</div>",
+                unsafe_allow_html=True,
+            )
+
+            meses_es = {
+                1: "Ene", 2: "Feb", 3: "Mar", 4: "Abr", 5: "May", 6: "Jun",
+                7: "Jul", 8: "Ago", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dic",
+            }
+            cal_df = monthly.copy()
+            pivot_cal = cal_df.pivot(index="year", columns="month", values="monthly_pct")
+            pivot_cal = pivot_cal.reindex(columns=list(range(1, 13)))
+            pivot_cal = pivot_cal.rename(columns=meses_es)
+
+            pivot_cal["Total Año"] = pivot_cal.apply(
+                lambda r: ((np.prod([1 + (v / 100.0) for v in r.dropna()]) - 1) * 100)
+                if not r.dropna().empty
+                else np.nan,
+                axis=1,
+            )
+            pivot_cal = pivot_cal.sort_index(ascending=False)
+            pivot_cal.index.name = "Año"
+            pivot_cal = pivot_cal.reset_index()
+
+            cols_pct_cal = list(meses_es.values()) + ["Total Año"]
+            cal_style = (
+                pivot_cal.style
+                .map(color_signed, subset=cols_pct_cal)
+                .format({c: lambda x: f"{x:+.2f}%" if pd.notnull(x) else "—" for c in cols_pct_cal})
+            )
+            st.dataframe(cal_style, use_container_width=True, hide_index=True)
 
     st.markdown(
         "<div class='nova-section'>Pulso de las posiciones</div>"
@@ -1174,7 +1216,7 @@ else:
         table = tx[["date", "fund", "amount", "price", "units", "valor_actual", "beneficio", "rentabilidad"]].rename(
             columns={
                 "date": "Fecha",
-                "fund": "Fondo",                      
+                "fund": "Fondo",
                 "amount": "Importe (€)",
                 "price": "VL compra (€)",
                 "units": "Participaciones",
@@ -1202,7 +1244,7 @@ else:
         st.info("No hay aportaciones registradas para esta cartera.")
 
 st.markdown(
-    "<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px \"DM Mono\",monospace;letter-spacing:1px'>"
+    "<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px "DM Mono",monospace;letter-spacing:1px'>"
     "<span>NOVA · WEALTH INTELLIGENCE</span><span>PRIVATE PORTFOLIO VIEW</span></div>",
     unsafe_allow_html=True,
 )
