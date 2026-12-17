@@ -1213,12 +1213,15 @@ else:
                 )
                 st.plotly_chart(figtx, use_container_width=True, config={"displayModeBar": False})
 
-        table = tx[["date", "fund", "amount", "price", "units", "valor_actual", "beneficio", "rentabilidad"]].rename(
+        table = tx[
+            ["date", "fund", "amount", "price", "current_price", "units", "valor_actual", "beneficio", "rentabilidad"]
+        ].rename(
             columns={
                 "date": "Fecha",
                 "fund": "Fondo",
                 "amount": "Importe (€)",
                 "price": "VL compra (€)",
+                "current_price": "VL actual (€)",
                 "units": "Participaciones",
                 "valor_actual": "Valor actual (€)",
                 "beneficio": "Resultado (€)",
@@ -1234,6 +1237,7 @@ else:
                 "Fecha": st.column_config.DateColumn(format="DD/MM/YYYY"),
                 "Importe (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "VL compra (€)": st.column_config.NumberColumn(format="%.4f €"),
+                "VL actual (€)": st.column_config.NumberColumn(format="%.4f €"),
                 "Participaciones": st.column_config.NumberColumn(format="%.4f"),
                 "Valor actual (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Resultado (€)": st.column_config.NumberColumn(format="%.2f €"),
