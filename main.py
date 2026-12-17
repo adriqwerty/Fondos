@@ -1244,7 +1244,7 @@ else:
         st.info("No hay aportaciones registradas para esta cartera.")
 
 st.markdown(
-    "<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px "DM Mono",monospace;letter-spacing:1px'>"
+    "<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px \"DM Mono\",monospace;letter-spacing:1px'>"
     "<span>NOVA · WEALTH INTELLIGENCE</span><span>PRIVATE PORTFOLIO VIEW</span></div>",
     unsafe_allow_html=True,
 )
