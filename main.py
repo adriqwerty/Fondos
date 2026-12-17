@@ -1,539 +1,955 @@
-"""Panel de carteras de fondos. Ejecutar con: streamlit run main_profesional.py
-
-Requiere las hojas Fondos, HistoricoVL y Aportaciones_A/B/C, además del
-secreto gcp_service_account. La actualización externa es opcional.
-"""
-from __future__ import annotations
-
-from html import escape
-from io import BytesIO
-
-import gspread
-import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-import streamlit as st
+import gspread
 from google.oauth2.service_account import Credentials
+import streamlit as st
+import plotly.graph_objects as go
+import datetime
+import numpy as np
 
-try:
-    from actualizar_valores import actualizar_valores
-except ImportError:
-    actualizar_valores = None
+# ==========================================================
+# 🌌 INTERFAZ COMPLETA EN MODO OSCURO (CSS PREMIUM)
+# ==========================================================
+st.set_page_config(page_title="NOVA · Wealth Intelligence", layout="wide", initial_sidebar_state="expanded")
+
+st.markdown("""
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700&display=swap');
+    
+    html, body, [class*="css"], .main .block-container {
+        font-family: 'Inter', sans-serif;
+        color: #f8fafc !important;
+    }
+    
+    .stApp, div[data-testid="stSidebar"] {
+        background-color: #0f172a !important;
+    }
+    
+    div[data-testid="stSidebar"] {
+        border-right: 1px solid #1e293b;
+    }
+    div[data-testid="stSidebar"] p, div[data-testid="stSidebar"] h2, div[data-testid="stSidebar"] label {
+        color: #f8fafc !important;
+    }
+    
+    .main .block-container { padding-top: 1.5rem; }
+    
+    div[data-baseweb="select"] {
+        background-color: #1e293b !important;
+        border: 1px solid #334155 !important;
+        border-radius: 8px !important;
+    }
+    div[data-baseweb="select"] * {
+        color: #f8fafc !important; 
+        background-color: transparent !important;
+    }
+    ul[data-baseweb="menu"] {
+        background-color: #1e293b !important;
+        border: 1px solid #334155 !important;
+    }
+    ul[data-baseweb="menu"] li {
+        color: #f8fafc !important;
+        background-color: #1e293b !important;
+    }
+    ul[data-baseweb="menu"] li:hover {
+        background-color: #334155 !important; 
+    }
+    
+    div[data-testid="stSidebar"] button {
+        background-color: #1e293b !important;
+        border: 1px solid #334155 !important;
+        color: #f8fafc !important;
+    }
+    div[data-testid="stSidebar"] button:hover {
+        border-color: #3b82f6 !important;
+        color: #3b82f6 !important;
+    }
+    
+    div[data-testid="stFileUploader"] {
+        background-color: #1e293b !important;
+        border: 1px dashed #334155 !important;
+        border-radius: 8px !important;
+        padding: 10px !important;
+    }
+    div[data-testid="stFileUploader"] section {
+        background-color: transparent !important;
+    }
+    div[data-testid="stFileUploader"] label {
+        display: none !important; 
+    }
+    
+    button[data-baseweb="tab"] p {
+        color: #94a3b8 !important;
+        font-size: 20px !important; 
+        font-weight: 500 !important;
+        padding: 4px 8px !important;
+    }
+    button[aria-selected="true"] p {
+        color: #3b82f6 !important; 
+        font-size: 20px !important; 
+        font-weight: 700 !important; 
+    }
+    div[data-things="tab-border"] {
+        background-color: #334155 !important;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+    <style>
+    .financial-table-container {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        background-color: #1e293b;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    table.financial-table {
+        width: 100%;
+        border-collapse: collapse;
+        color: #f8fafc;
+        font-size: 14px;
+        text-align: center;
+    }
+    table.financial-table thead tr {
+        background-color: #0f172a !important;
+        border-bottom: 2px solid #334155;
+    }
+    table.financial-table th {
+        padding: 14px 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        color: #cbd5e1 !important;
+    }
+    table.financial-table td {
+        padding: 12px 16px;
+        border-bottom: 0px solid #334155;
+        font-weight: 500;
+        vertical-align: middle;
+    }
+    table.financial-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    table.financial-table tbody tr:nth-of-type(even) {
+        background-color: #1a2333;
+    }
+    table.financial-table tbody tr:hover {
+        background-color: #243146;
+        transition: background-color 0.15s ease;
+    }
+    .pos-val { color: #10b981 !important; font-weight: 700; }
+    .neg-val { color: #f43f5e !important; font-weight: 700; }
+    .sparkline-container { display: flex; justify-content: center; align-items: center; }
+    </style>
+""", unsafe_allow_html=True)
 
 
-st.set_page_config(
-    page_title="Atlas | Gestión patrimonial",
-    page_icon="📈",
-    layout="wide",
-    initial_sidebar_state="expanded",
+# ==========================================================
+# DESIGN SYSTEM — INVERSIONES / DARK WEALTH
+# ==========================================================
+st.markdown("""
+<style>
+:root {
+  --app-bg: #080d18; --panel: #101a2b; --panel-2: #142137;
+  --line: rgba(148,163,184,.13); --muted: #91a1b8;
+  --text: #edf3fc; --blue: #5794ff; --green: #20c997; --red: #fb7185;
+}
+.stApp { background: radial-gradient(ellipse at 50% -18%, #172b4b 0%, #0b1423 38%, var(--app-bg) 76%) !important; color: var(--text); }
+.main .block-container { max-width: 1600px; padding: 2.2rem 2.6rem 3rem; }
+[data-testid="stHeader"] { background: rgba(8,13,24,.82); }
+[data-testid="stSidebar"] { background: linear-gradient(180deg,#0d1728 0%,#09111e 100%) !important; border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] > div:first-child { padding-top: 1.4rem; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #cbd6e6; }
+[data-testid="stSidebar"] hr { border-color: var(--line); margin: 1.35rem 0; }
+[data-testid="stSidebar"] [data-testid="stSelectbox"] label,
+[data-testid="stSidebar"] [data-testid="stFileUploader"] label { color: var(--muted) !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stTextInput"] input,
+[data-testid="stDateInput"] input { background: #111e31 !important; border-color: #263750 !important; border-radius: 10px !important; }
+.stButton > button { border-radius: 10px; min-height: 2.65rem; font-weight: 650; border: 1px solid #2b3c56; background: #14243a; color: #eaf2ff; transition: all .18s ease; }
+.stButton > button:hover { border-color: var(--blue); color: white; box-shadow: 0 0 0 3px rgba(87,148,255,.10); }
+.stButton > button[kind="primary"] { background: linear-gradient(135deg,#3478ed,#2563eb); border: 0; }
+[data-testid="stFileUploader"] { background: rgba(20,33,55,.65); border: 1px dashed #344967; border-radius: 12px; }
+[data-testid="stFileUploader"] section { background: transparent !important; }
+/* KPI cards: retain existing HTML and elevate the visual treatment */
+.stMarkdown div[style*="background-color: #1e293b"] { background: linear-gradient(145deg,#14233a 0%,#101a2b 100%) !important; border: 1px solid rgba(123,158,207,.20) !important; border-radius: 16px !important; box-shadow: 0 12px 30px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025); }
+/* Tabs as understated navigation */
+[data-testid="stTabs"] { margin-top: 1.25rem; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 7px; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+[data-testid="stTabs"] button[data-baseweb="tab"] { background: #101a2b; border: 1px solid transparent; border-radius: 10px; padding: 9px 14px; min-height: 42px; }
+[data-testid="stTabs"] button[data-baseweb="tab"] p { color: #9aabc2 !important; font-size: 13px !important; font-weight: 600 !important; padding: 0 !important; }
+[data-testid="stTabs"] button[aria-selected="true"] { background: rgba(59,130,246,.13) !important; border-color: rgba(87,148,255,.32) !important; }
+[data-testid="stTabs"] button[aria-selected="true"] p { color: #8db8ff !important; font-size: 13px !important; font-weight: 700 !important; }
+[data-testid="stTabs"] [data-testid="stTabHighlight"] { display: none; }
+/* Content surfaces */
+.financial-table-container { background: rgba(16,26,43,.88) !important; border: 1px solid var(--line) !important; border-radius: 15px !important; box-shadow: 0 14px 34px rgba(0,0,0,.12); }
+table.financial-table { font-size: 12.5px !important; }
+table.financial-table thead tr { background: #111e31 !important; }
+table.financial-table th { color: #91a5c1 !important; font-size: 10px !important; letter-spacing: .8px !important; padding: 15px 13px !important; }
+table.financial-table td { padding: 14px 13px !important; border-bottom: 1px solid rgba(148,163,184,.07) !important; }
+table.financial-table tbody tr:nth-of-type(even) { background: rgba(255,255,255,.018) !important; }
+table.financial-table tbody tr:hover { background: rgba(59,130,246,.075) !important; }
+.pos-val { color: #34d399 !important; } .neg-val { color: #fb7185 !important; }
+[data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+[data-testid="stAlert"] { border-radius: 12px; }
+[data-testid="stPlotlyChart"] { background: rgba(16,26,43,.58); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 0; }
+[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] { scroll-margin-top: 20px; }
+@media (max-width: 900px) { .main .block-container { padding: 1.2rem 1rem 2rem; } [data-testid="stTabs"] [data-baseweb="tab-list"] { overflow-x: auto; } }
+</style>
+""", unsafe_allow_html=True)
+
+# ==========================================================
+# INVERSIONES — COMPONENTES VISUALES V2
+# ==========================================================
+st.markdown("""
+<style>
+:root{--bg:#080d18;--surface:#101a2b;--surface2:#142238;--stroke:#23334b;--muted:#91a1b8;--white:#edf4ff;--blue:#5794ff;--green:#20c997;--red:#fb7185}
+.stApp{background:radial-gradient(ellipse at 48% -15%,#1b3152 0%,#0b1423 38%,#080d18 78%)!important;color:var(--white)}
+.main .block-container{max-width:1680px;padding:1.55rem 2.4rem 3.5rem}
+[data-testid="stHeader"]{background:rgba(8,13,24,.82)}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#0d1728,#09111e)!important;border-right:1px solid rgba(148,163,184,.13)}
+[data-testid="stSidebar"]>div:first-child{padding-top:1.35rem}
+[data-testid="stSidebar"] hr{border-color:rgba(148,163,184,.13);margin:1.25rem 0}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p{color:#cbd6e6}
+[data-testid="stSidebar"] label{color:#91a1b8!important}
+.stButton>button{border:1px solid #2b3c56;border-radius:11px;background:#14243a;color:#eaf2ff;font-weight:650;min-height:2.7rem;transition:.18s}
+.stButton>button:hover{border-color:#5794ff;color:#fff;box-shadow:0 0 0 3px #5794ff18}
+.stButton>button[kind="primary"]{background:linear-gradient(135deg,#3478ed,#2458ce);border:0}
+[data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stTextInput"] input,[data-testid="stDateInput"] input{background:#111e31!important;border-color:#263750!important;border-radius:10px!important}
+[data-testid="stFileUploader"]{background:#14213788;border:1px dashed #344967;border-radius:13px}
+[data-testid="stFileUploader"] section{background:transparent!important}
+/* Navegación */
+[data-testid="stTabs"]{margin-top:1.5rem}
+[data-testid="stTabs"] [data-baseweb="tab-list"]{gap:8px;border-bottom:1px solid #263750;padding:0 0 11px;overflow-x:auto}
+[data-testid="stTabs"] button[data-baseweb="tab"]{background:#101a2b;border:1px solid #263750;border-radius:10px;padding:10px 16px;min-height:43px}
+[data-testid="stTabs"] button[data-baseweb="tab"] p{color:#9aabc2!important;font-size:12px!important;font-weight:650!important;padding:0!important;white-space:nowrap}
+[data-testid="stTabs"] button[aria-selected="true"]{background:#1b3558!important;border-color:#477ecb!important}
+[data-testid="stTabs"] button[aria-selected="true"] p{color:#a9cbff!important;font-size:12px!important;font-weight:750!important}
+[data-testid="stTabs"] [data-testid="stTabHighlight"]{display:none}
+/* Superficies y tablas */
+.financial-table-container{background:linear-gradient(145deg,#111e31,#0e1828)!important;border:1px solid #263750!important;border-radius:15px!important;box-shadow:0 16px 38px #0003;overflow:hidden}
+table.financial-table{font-size:12.5px!important;border-collapse:separate!important;border-spacing:0!important}
+table.financial-table thead tr{background:#16253b!important}
+table.financial-table th{color:#9eb2cf!important;font-size:10px!important;letter-spacing:.8px!important;padding:16px 13px!important;white-space:nowrap}
+table.financial-table td{padding:14px 13px!important;border-bottom:1px solid #ffffff0b!important;white-space:nowrap}
+table.financial-table tbody tr:nth-child(even){background:#ffffff08!important}
+table.financial-table tbody tr:hover{background:#5794ff12!important}
+.pos-val{color:#34d399!important;font-weight:750}.neg-val{color:#fb7185!important;font-weight:750}
+[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #263750;border-radius:15px;overflow:hidden;background:#101a2b80}
+[data-testid="stPlotlyChart"]{padding:8px 8px 0}
+[data-testid="stAlert"]{border-radius:12px}
+/* KPIs legacy + nuevos */
+.kpi-card{background:linear-gradient(145deg,#172943,#101a2b);border:1px solid #2a405e;border-radius:16px;padding:19px 20px;min-height:126px;box-shadow:0 12px 30px #0003;position:relative;overflow:hidden}
+.kpi-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-42px;top:-50px;background:#5794ff12}
+.kpi-label{font-size:10px;letter-spacing:1.15px;text-transform:uppercase;color:#91a6c4;font-weight:750}
+.kpi-value{font-size:25px;line-height:1.25;font-weight:780;letter-spacing:-.7px;color:#f1f6ff;margin-top:10px}
+.kpi-foot{font-size:11px;color:#91a1b8;margin-top:6px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:26px 0 13px}
+.section-title{font-size:17px;font-weight:750;color:#eaf2ff;letter-spacing:-.35px}
+.section-sub{font-size:11px;color:#8296b4;margin-top:4px}
+.panel-label{font-size:10px;letter-spacing:1px;color:#8fa5c4;text-transform:uppercase;font-weight:750}
+@media(max-width:900px){.main .block-container{padding:1rem .85rem 2rem}.kpi-value{font-size:21px}[data-testid="stTabs"] [data-baseweb="tab-list"]{gap:5px}}
+</style>
+""", unsafe_allow_html=True)
+
+def section_heading(title, subtitle=""):
+    st.markdown(f'<div class="section-head"><div><div class="section-title">{title}</div><div class="section-sub">{subtitle}</div></div></div>', unsafe_allow_html=True)
+
+def generate_sparkline_svg(values):
+    if not isinstance(values, list) or len(values) < 2:
+        return ""
+    try:
+        values = [float(v) for v in values]
+    except:
+        return ""
+    
+    min_v, max_v = min(values), max(values)
+    rng = max_v - min_v if max_v != min_v else 1
+    
+    referencia = values[0]
+    pct_referencia = 100 - (((referencia - min_v) / rng) * 100)
+    pct_referencia = max(5, min(95, pct_referencia))
+    
+    width, height = 120, 30
+    padding = 2
+    
+    points = []
+    for i, v in enumerate(values):
+        x = padding + (i / (len(values) - 1)) * (width - 2 * padding)
+        y = (height - padding) - ((v - min_v) / rng) * (height - 2 * padding)
+        points.append(f"{x},{y}")
+    
+    polyline_str = " ".join(points)
+    color_final = "#10b981" if values[-1] >= values[0] else "#f43f5e"
+    gradient_id = f"grad_{abs(hash(polyline_str))}"
+    
+    svg = f"""
+    <div class="sparkline-container">
+        <svg width="{width}" height="{height}">
+            <defs>
+                <linearGradient id="{gradient_id}" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#10b981" />
+                    <stop offset="{pct_referencia}%" stop-color="#10b981" />
+                    <stop offset="{pct_referencia}%" stop-color="#f43f5e" />
+                    <stop offset="100%" stop-color="#f43f5e" />
+                </linearGradient>
+            </defs>
+            <line x1="{padding}" y1="{(height-padding)-((referencia-min_v)/rng)*(height-2*padding)}" x2="{width-padding}" y2="{(height-padding)-((referencia-min_v)/rng)*(height-2*padding)}" stroke="rgba(148, 163, 184, 0.15)" stroke-width="1" stroke-dasharray="2,2" />
+            <polyline fill="none" stroke="url(#{gradient_id})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="{polyline_str}"/>
+            <circle cx="{points[-1].split(',')[0]}" cy="{points[-1].split(',')[1]}" r="2.5" fill="{color_final}"/>
+        </svg>
+    </div>
+    """
+    return svg
+
+def render_financial_table(df_styled, cols_color_render=None):
+    df_clean = df_styled.dropna(how='all').reset_index(drop=True)
+    html_table = f'<div class="financial-table-container"><table class="financial-table"><thead><tr>'
+    for col in df_clean.columns:
+        html_table += f'<th>{col}</th>'
+    html_table += '</tr></thead><tbody>'
+    
+    for _, row in df_clean.iterrows():
+        if row.astype(str).str.strip().eq("").all():
+            continue
+        html_table += '<tr>'
+        for col in df_clean.columns:
+            val = row[col]
+            if isinstance(val, list):
+                sparkline_content = generate_sparkline_svg(val)
+                html_table += f'<td>{sparkline_content}</td>'
+                continue
+                
+            val_str = str(val).strip()
+            if val_str == "nan" or val_str == "None" or val_str == "-":
+                val_str = "-"
+            cell_class = ""
+            if cols_color_render and col in cols_color_render and val_str != "-":
+                if "-" in val_str:
+                    cell_class = ' class="neg-val"'
+                elif val_str != "0.00 %" and val_str != "0.00 €" and any(char.isdigit() for char in val_str):
+                    cell_class = ' class="pos-val"'
+            html_table += f'<td{cell_class}>{val_str}</td>'
+        html_table += '</tr>'
+    html_table += '</tbody></table></div>'
+    st.write(html_table, unsafe_allow_html=True)
+
+
+SPREADSHEET_ID = "1QA6bpWTw_uILBwO3-z7GXfA3QOGor_EoX4m-ljdsTe4"
+SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+
+from actualizar_valores import actualizar_valores
+
+@st.cache_resource
+def connect_gsheets():
+    creds = Credentials.from_service_account_info(st.secrets["gcp_service_account"], scopes=SCOPES)
+    return gspread.authorize(creds)
+
+client = connect_gsheets()
+
+SHEETS_MAP = {
+    "Adrian": {"aportaciones": "Aportaciones_A"},
+    "Oscar": {"aportaciones": "Aportaciones_B"},
+    "Arancha": {"aportaciones": "Aportaciones_C"}
+}
+
+@st.cache_data(ttl=300)
+def load_fondos_dict():
+    try:
+        sh = client.open_by_key(SPREADSHEET_ID)
+        ws = sh.worksheet("Fondos")
+        df_f = pd.DataFrame(ws.get_all_records())
+        return dict(zip(df_f["isin"].astype(str).str.strip(), df_f["fondo"].astype(str).str.strip()))
+    except:
+        return {}
+
+isin_to_fund_global = load_fondos_dict()
+
+# ========================================================
+# SIDEBAR CON PROCESAMIENTO SEGURO DEL CSV
+# ========================================================
+with st.sidebar:
+    st.markdown("""<div style="display:flex;align-items:center;gap:11px;padding:4px 0 18px 0;">
+      <div style="width:38px;height:38px;border-radius:12px;background:#c8f169;display:flex;align-items:center;justify-content:center;color:#0b1308;font-size:19px;font-weight:900;">N</div>
+      <div><div style="font-size:15px;font-weight:800;color:#edf5f2;letter-spacing:1.5px;">NOVA</div><div style="font-size:10px;color:#829994;letter-spacing:1.2px;">WEALTH INTELLIGENCE</div></div>
+    </div>""", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size: 16px; font-weight: 600; color: #f8fafc; margin-bottom: 10px; margin-top: 10px;'>👤 Cartera Activa</h2>", unsafe_allow_html=True)
+    usuario = st.selectbox("Elige cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed")
+    
+    st.markdown("<hr style='border-color: #1e293b;'>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size: 15px; font-weight: 600; color: #f8fafc; margin-bottom: 5px;'>📥 Importar Órdenes CSV</h2>", unsafe_allow_html=True)
+    
+    archivo_csv = st.file_uploader("Subir CSV", type=["csv"], label_visibility="collapsed", key="uploader_csv")
+    
+    if archivo_csv is not None:
+        try:
+            nuevo_df = pd.read_csv(archivo_csv, sep=';', dtype=str)
+            columnas_banco = ["Fecha de la orden", "ISIN", "Importe estimado", "Nº de participaciones"]
+            
+            if not all(col in nuevo_df.columns for col in columnas_banco):
+                st.error("❌ El formato del CSV no coincide con las columnas esperadas del banco.")
+            else:
+                nuevo_df["Importe estimado"] = (
+                    nuevo_df["Importe estimado"]
+                    .str.replace(" EUR", "", case=False)
+                    .str.replace(" ", "")
+                    .str.strip()
+                    .str.replace(",", ".")
+                    .astype(float)
+                )
+                
+                nuevo_df["Nº de participaciones"] = (
+                    nuevo_df["Nº de participaciones"]
+                    .str.replace(" ", "")
+                    .str.strip()
+                    .str.replace(",", ".")
+                    .astype(float)
+                )
+                
+                nuevo_df["price"] = nuevo_df["Importe estimado"] / nuevo_df["Nº de participaciones"]
+                
+                sh_check = client.open_by_key(SPREADSHEET_ID)
+                ws_check = sh_check.worksheet(SHEETS_MAP[usuario]["aportaciones"])
+                datos_actuales = pd.DataFrame(ws_check.get_all_records())
+                
+                registros_existentes = set()
+                if not datos_actuales.empty and "isin" in datos_actuales.columns:
+                    for _, r in datos_actuales.iterrows():
+                        fecha_raw = str(r.get("date", "")).strip()
+                        try:
+                            fecha_norm = pd.to_datetime(fecha_raw, dayfirst=True).strftime('%Y-%m-%d')
+                        except:
+                            fecha_norm = fecha_raw
+                        isin_norm = str(r.get("isin", "")).strip()
+                        try:
+                            amount_raw = str(r.get("amount", "0")).replace(",", ".")
+                            importe_norm = round(float(amount_raw), 2)
+                        except:
+                            importe_norm = 0.0
+                        registros_existentes.add((fecha_norm, isin_norm, importe_norm))
+                
+                filas_para_subir = []
+                resumen_vista = []
+                
+                for _, fila in nuevo_df.iterrows():
+                    f_orden = str(fila["Fecha de la orden"]).strip()
+                    try:
+                        f_orden_norm = pd.to_datetime(f_orden, dayfirst=True).strftime('%Y-%m-%d')
+                    except:
+                        f_orden_norm = f_orden
+                    isin_clean = str(fila["ISIN"]).strip()
+                    importe_val = round(float(fila["Importe estimado"]), 2)
+                    precio_val = round(float(fila["price"]), 4)
+                    nombre_fondo = isin_to_fund_global.get(isin_clean, "Desconocido")
+                    
+                    llave_fila = (f_orden_norm, isin_clean, importe_val)
+                    es_duplicado = llave_fila in registros_existentes
+                    duplicado = "⚠️ Ya existe" if es_duplicado else "✅ Nueva"
+                    
+                    if not es_duplicado:
+                        filas_para_subir.append([
+                            f_orden, 
+                            float(importe_val), 
+                            float(precio_val), 
+                            nombre_fondo, 
+                            isin_clean
+                        ])
+                    resumen_vista.append({"Fondo": nombre_fondo, "Importe": f"{importe_val:.2f} €", "Estado": duplicado})
+                
+                df_resumen = pd.DataFrame(resumen_vista)
+                st.markdown("<p style='font-size: 13px; font-weight: 600; color: #cbd5e1; margin-top: 10px;'>📋 Resumen de carga detectado:</p>", unsafe_allow_html=True)
+                st.dataframe(df_resumen, use_container_width=True, hide_index=True)
+                
+                c1, c2 = st.columns(2)
+                with c1:
+                    if st.button("👍 Validar y Subir", use_container_width=True, type="primary"):
+                        if len(filas_para_subir) == 0:
+                            st.sidebar.warning("⚠️ No hay filas nuevas que subir. Todas ya existen.")
+                        else:
+                            with st.spinner(f"Subiendo {len(filas_para_subir)} registros nuevos..."):
+                                ws_check.append_rows(filas_para_subir, value_input_option="USER_ENTERED")
+                                st.sidebar.success(f"¡{len(filas_para_subir)} filas subidas con éxito!")
+                                st.cache_data.clear()
+                                st.rerun()
+                with c2:
+                    if st.button("❌ Cancelar", use_container_width=True):
+                        st.cache_data.clear()
+                        st.rerun()
+                        
+        except Exception as e:
+            st.sidebar.error(f"Error al analizar el archivo temporal: {str(e)}")
+
+    st.markdown("<hr style='border-color: #1e293b;'>", unsafe_allow_html=True)
+    if st.button("🔄 Actualizar Cotizaciones", use_container_width=True):
+        with st.spinner("Conectando con mercados..."):
+            actualizar_valores()
+        st.sidebar.success("Datos actualizados")
+        st.cache_data.clear()
+        st.rerun()
+
+cfg = SHEETS_MAP[usuario]
+
+# ==========================================
+# LECTURA DE DATOS SEGUROS
+# ==========================================
+@st.cache_data(ttl=300)
+def load_aportaciones(sheet_name):
+    sh = client.open_by_key(SPREADSHEET_ID)
+    ws = sh.worksheet(sheet_name)
+    data = ws.get_all_values()
+    df_data = pd.DataFrame(data[1:], columns=data[0])
+    if not df_data.empty:
+        if "amount" in df_data.columns:
+            df_data["amount"] = pd.to_numeric(df_data["amount"].astype(str).str.replace(",", "."), errors="coerce")
+        if "price" in df_data.columns:
+            df_data["price"] = df_data["price"].astype(str).str.replace(",", ".").str.strip()
+            df_data["price"] = pd.to_numeric(df_data["price"], errors="coerce")
+    return df_data
+
+@st.cache_data(ttl=300)
+def load_fondos():
+    sh = client.open_by_key(SPREADSHEET_ID)
+    ws = sh.worksheet("Fondos")
+    return pd.DataFrame(ws.get_all_records())
+
+fondos = load_fondos()
+isin_to_fund = dict(zip(fondos["isin"], fondos["fondo"]))
+fondos = fondos.sort_values("orden")
+orden_fondos = fondos["fondo"].tolist()
+orden_dict = dict(zip(fondos["fondo"], fondos["orden"]))
+
+@st.cache_data(ttl=300)
+def load_prices():
+    sh = client.open_by_key(SPREADSHEET_ID)
+    ws = sh.worksheet("HistoricoVL")
+    data = ws.get_all_values()
+    df = pd.DataFrame(data[1:], columns=data[0])
+    
+    df["vl"] = df["vl"].astype(str).str.replace(",", ".").str.strip()
+    df["vl"] = pd.to_numeric(df["vl"], errors="coerce")
+    
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df = df.dropna(subset=["date", "vl", "isin"])
+    df = df.sort_values(["isin", "date"])
+    latest = df.groupby("isin").tail(1)
+    return dict(zip(latest["isin"], latest["vl"])), df
+
+# ==========================================
+# PROCESAMIENTO Y LÓGICA GENERAL
+# ==========================================
+df = load_aportaciones(cfg["aportaciones"])
+price_map, hist_df = load_prices()
+
+hist_df["fund"] = hist_df["isin"].map(isin_to_fund)
+hist_df = hist_df.dropna(subset=["fund"])
+
+df["amount"] = pd.to_numeric(df["amount"].astype(str).str.replace(",", "."), errors="coerce")
+df["price"] = pd.to_numeric(df["price"].astype(str).str.replace(",", "."), errors="coerce")
+df["date"] = pd.to_datetime(df["date"], format="%d/%m/%Y", errors="coerce")
+
+df["current_price"] = df["isin"].astype(str).str.strip().map(price_map)
+df["valor_actual"] = (df["amount"] / df["price"]) * df["current_price"]
+df["beneficio"] = df["valor_actual"] - df["amount"]
+df["rentabilidad"] = (df["beneficio"] / df["amount"]) * 100
+df["units"] = df["amount"] / df["price"]
+
+resumen = (
+    df.groupby("fund")
+      .agg(invertido=("amount", "sum"), valor_actual=("valor_actual", "sum"), beneficio=("beneficio", "sum"))
+      .reset_index()
+)
+resumen["rentabilidad"] = resumen["beneficio"] / resumen["invertido"] * 100
+
+resumen["isin_temp"] = resumen["fund"].map({v: k for k, v in isin_to_fund.items()})
+resumen["Precio VL"] = resumen["isin_temp"].map(price_map)
+resumen = resumen.drop(columns=["isin_temp"])
+
+last_dates = (
+    hist_df.loc[hist_df.groupby("fund")["date"].idxmax()][["fund", "date"]]
+    .rename(columns={"date": "last_date"})
 )
 
-SHEET_ID = "1QA6bpWTw_uILBwO3-z7GXfA3QOGor_EoX4m-ljdsTe4"
-SHEETS = {"Adrian": "Aportaciones_A", "Oscar": "Aportaciones_B", "Arancha": "Aportaciones_C"}
-SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
-COLORS = ["#6B9CFF", "#50CBA9", "#A38BFA", "#F6BC71", "#F07D93", "#5AC4E0", "#8DC97C"]
-PLOT_BG = "rgba(0,0,0,0)"
+def calc_changes(group):
+    group = group.sort_values("date")
+    latest = group.iloc[-1]
+    last_vl = latest["vl"]
+    last_date = latest["date"]
+    prev_day = group.iloc[-2]["vl"] if len(group) > 1 else None
+    week_date = last_date - pd.Timedelta(days=7)
+    week_data = group[group["date"] <= week_date]
+    week_vl = week_data.iloc[-1]["vl"] if not week_data.empty else None
+    month_date = last_date - pd.Timedelta(days=30)
+    month_data = group[group["date"] <= month_date]
+    month_vl = month_data.iloc[-1]["vl"] if not month_data.empty else None
+    return pd.Series({"last_vl": last_vl, "prev_day_vl": prev_day, "week_vl": week_vl, "month_vl": month_vl})
 
-CSS = """
+metrics = hist_df.groupby(["fund", "isin"]).apply(calc_changes).reset_index()
+metrics["%_1d"] = (metrics["last_vl"] - metrics["prev_day_vl"]) / metrics["prev_day_vl"] * 100
+metrics["%_7d"] = (metrics["last_vl"] - metrics["week_vl"]) / metrics["week_vl"] * 100
+metrics["%_30d"] = (metrics["last_vl"] - metrics["month_vl"]) / metrics["month_vl"] * 100
+
+metrics_fund = metrics.groupby("fund").agg({"%_1d": "mean", "%_7d": "mean", "%_30d": "mean"}).reset_index()
+
+df["date"] = pd.to_datetime(df["date"], errors="coerce").dt.normalize()
+daily_cash = df.groupby(["date", "fund"], as_index=False)["amount"].sum().rename(columns={"amount": "invested"})
+daily_units = df.groupby(["date", "fund"], as_index=False)["units"].sum()
+
+all_dates = pd.date_range(df["date"].min(), pd.Timestamp.today().normalize(), freq="D")
+funds = df["fund"].dropna().unique()
+grid = pd.MultiIndex.from_product([all_dates, funds], names=["date", "fund"]).to_frame(index=False)
+
+evolution = grid.merge(daily_cash, on=["date", "fund"], how="left")
+evolution = evolution.merge(daily_units, on=["date", "fund"], how="left")
+hist_df["fund"] = hist_df["isin"].map(isin_to_fund)
+
+hist_df_lookup = hist_df[["date", "fund", "vl"]].drop_duplicates(subset=["date", "fund"])
+
+grid["date"] = pd.to_datetime(grid["date"])
+evolution["date"] = pd.to_datetime(evolution["date"])
+hist_df_lookup["date"] = pd.to_datetime(hist_df_lookup["date"])
+
+evolution = evolution.merge(hist_df_lookup, on=["date", "fund"], how="left")
+evolution = evolution.sort_values(["fund", "date"])
+evolution["vl"] = evolution.groupby("fund")["vl"].ffill()
+
+dense = grid.merge(evolution, on=["date", "fund"], how="left")
+dense["invested"] = dense["invested"].fillna(0)
+dense["units"] = dense["units"].fillna(0)
+dense["cum_invested"] = dense.groupby("fund")["invested"].cumsum()
+dense["cum_units"] = dense.groupby("fund")["units"].cumsum()
+dense["market_value"] = dense["cum_units"] * dense["vl"]
+
+final = resumen.merge(metrics_fund, on="fund", how="left").merge(last_dates, on="fund", how="left")
+final["order"] = final["fund"].map(orden_dict)
+final = final.sort_values("order", na_position="last").drop(columns=["order"])
+
+sparklines_dict = {}
+for f in funds:
+    f_hist = hist_df_lookup[hist_df_lookup["fund"] == f].sort_values("date").reset_index(drop=True)
+    if not f_hist.empty:
+        last_date = f_hist["date"].iloc[-1]
+        month_date = last_date - pd.Timedelta(days=30)
+        month_data = f_hist[f_hist["date"] <= month_date]
+        if not month_data.empty:
+            start_date = month_data.iloc[-1]["date"]
+        else:
+            start_date = f_hist.iloc[0]["date"]
+        sparklines_dict[f] = f_hist[f_hist["date"] >= start_date]["vl"].tolist()
+    else:
+        sparklines_dict[f] = []
+
+final["Tendencia (1m)"] = final["fund"].map(sparklines_dict)
+
+final = final.rename(columns={
+    "fund": "Fondo", "invertido": "Invertido", "valor_actual": "Valor actual", "beneficio": "Ganancia",
+    "rentabilidad": "Rentabilidad (%)", "%_1d": "1 día (%)", "%_7d": "7 días (%)", "%_30d": "1 mes (%)",
+    "last_date": "Última actualización"
+})
+
+dense["date"] = pd.to_datetime(dense["date"])
+portfolio = dense.groupby("date", as_index=False).agg(invested=("cum_invested", "sum"), value=("market_value", "sum")).sort_values("date").reset_index(drop=True)
+portfolio = portfolio.dropna(subset=["value"])
+portfolio = portfolio.iloc[:-1].copy()
+portfolio = portfolio[portfolio["value"] > 0]
+portfolio["profit"] = portfolio["value"] - portfolio["invested"]
+
+portfolio["1d (€)"] = portfolio["profit"].diff(1)
+portfolio["1d (%)"] = (portfolio["1d (€)"] / portfolio["value"].shift(1)) * 100
+
+
+last = portfolio.iloc[-1] if not portfolio.empty else {"value": 0, "invested": 0, "profit": 0, "1d (%)": 0, "1d (€)": 0, "date": pd.Timestamp.today()}
+
+datos_circular = final.copy()
+datos_circular["Valor actual"] = pd.to_numeric(
+    datos_circular["Valor actual"].astype(str).str.replace(" €", "").str.replace(",", ""), 
+    errors="coerce"
+)
+
+# ==========================================================
+# CÁLCULO DE VARIACIÓN MENSUAL (MTD) - ¡SPARKLINE ALINEADO!
+# ==========================================================
+var_mensual_porcentaje = 0.0
+var_mensual_euros = 0.0
+valores_mes = []
+
+if not portfolio.empty:
+    portfolio["date_dt"] = pd.to_datetime(portfolio["date"])
+    
+    # 1. Agrupar por año y mes para obtener los cierres mensuales
+    cierres_m = portfolio.sort_values("date_dt").groupby([portfolio["date_dt"].dt.year, portfolio["date_dt"].dt.month]).last().reset_index(drop=True)
+    
+    if not cierres_m.empty:
+        cierre_actual = cierres_m.iloc[-1]
+        
+        if len(cierres_m) >= 2:
+            # Caso normal: Comparación contra el último día del MES ANTERIOR
+            cierre_anterior = cierres_m.iloc[-2]
+            
+            var_mensual_euros = cierre_actual["profit"] - cierre_anterior["profit"]
+            var_mensual_porcentaje = (var_mensual_euros / cierre_anterior["value"]) * 100 if cierre_anterior["value"] else 0.0
+            
+            # CORRECCIÓN SPARKLINE: Filtramos desde la fecha exacta del cierre anterior inclusive
+            portfolio_mes = portfolio[portfolio["date_dt"] >= cierre_anterior["date_dt"]].sort_values("date_dt")
+        else:
+            # Si es el primer mes histórico de la cuenta
+            var_mensual_euros = cierre_actual["profit"]
+            var_mensual_porcentaje = (var_mensual_euros / cierre_actual["invested"]) * 100 if cierre_actual["invested"] else 0.0
+            
+            portfolio_mes = portfolio[
+                (portfolio["date_dt"].dt.year == cierre_actual["date_dt"].year) & 
+                (portfolio["date_dt"].dt.month == cierre_actual["date_dt"].month)
+            ].sort_values("date_dt")
+        
+        if not portfolio_mes.empty:
+            valores_mes = portfolio_mes["value"].tolist()
+
+
+
+# ==========================================================
+# INVERSIONES — NOVA / WEALTH INTELLIGENCE
+# Nueva experiencia de navegación y visualización
+# ==========================================================
+import plotly.express as px
+
+st.markdown("""
 <style>
-:root {color-scheme: dark;}
-.stApp {background: #0B1020; color: #E7EDFA;}
-[data-testid="stSidebar"] {background:#10182A; border-right:1px solid #26324A;}
-[data-testid="stHeader"] {background:transparent;}
-.block-container {max-width:1560px; padding-top:1.6rem; padding-bottom:3.5rem;}
-h1,h2,h3 {letter-spacing:-.035em;}
-[data-testid="stMetric"] {background:#151F33;border:1px solid #29374F;border-radius:16px;padding:17px 19px;min-height:128px;}
-[data-testid="stMetricLabel"] {color:#9BACCA;}
-[data-testid="stMetricValue"] {font-weight:700;letter-spacing:-.045em;}
-[data-testid="stMetricDelta"] {font-size:.88rem;}
-[data-testid="stTabs"] button {font-weight:600;}
-[data-testid="stTabs"] button[aria-selected="true"] {color:#90B6FF;}
-[data-testid="stDataFrame"] {border:1px solid #29374F;border-radius:12px;overflow:hidden;}
-.stButton button[kind="primary"] {background:#3F74F5;border:1px solid #3F74F5;color:white;border-radius:10px;font-weight:650;}
-.stButton button {border-radius:10px;}
-.hero {border:1px solid #2A3955; background:linear-gradient(115deg,#192743,#111B30 70%);border-radius:18px;padding:23px 27px;margin-bottom:23px;}
-.eyebrow {color:#95B7FF;font-size:.73rem;letter-spacing:.15em;text-transform:uppercase;font-weight:800;margin:0 0 8px;}
-.hero h1 {font-size:clamp(1.55rem,2.8vw,2.25rem);margin:0;color:#F0F5FF;line-height:1.18;}
-.hero p:last-child {color:#AABBD8;margin:9px 0 0;font-size:.92rem;}
-.section-note {color:#96A8C5;font-size:.85rem;margin:2px 0 14px;}
-.sidebar-title {color:#DCE7FA;font-size:.73rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin:1.2rem 0 .6rem;}
-@media(max-width:650px){.block-container{padding-left:.9rem;padding-right:.9rem}.hero{padding:18px}}
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{
+ --bg:#070b10;--surface:#0d141d;--surface2:#111c27;--line:#1d2b37;
+ --text:#edf5f2;--muted:#82949a;--lime:#c8f169;--mint:#63e6be;
+ --red:#ff7185;--cyan:#62c7e8;
+}
+html,body,[class*="css"]{font-family:'Manrope',sans-serif}
+.stApp{background:radial-gradient(ellipse at 75% -15%,#18332d 0%,#0b1518 24%,#070b10 65%)!important;color:var(--text)}
+.main .block-container{max-width:1700px;padding:1.6rem 3.2rem 4rem}
+[data-testid="stHeader"]{background:rgba(7,11,16,.88)}
+[data-testid="stSidebar"]{background:#090f14!important;border-right:1px solid #1c2a30}
+[data-testid="stSidebar"]>div:first-child{padding:1.4rem 1rem}
+[data-testid="stSidebar"] hr{border-color:#1d2b37}
+[data-testid="stSidebar"] label{color:#8da09e!important}
+[data-testid="stSidebar"] [data-baseweb="select"]>div,
+[data-testid="stSidebar"] input{background:#101a20!important;border:1px solid #263a3c!important;border-radius:10px!important}
+[data-testid="stFileUploader"]{background:#101a20;border:1px dashed #344a45;border-radius:12px}
+[data-testid="stFileUploader"] section{background:transparent!important}
+.stButton>button{background:#17251f;border:1px solid #34483c;color:#eaf5e9;border-radius:10px;font-weight:700;min-height:2.65rem}
+.stButton>button:hover{border-color:var(--lime);color:var(--lime)}
+.stButton>button[kind="primary"]{background:var(--lime);color:#10170b;border:0}
+[data-testid="stRadio"]>label{display:none}
+div[role="radiogroup"]{gap:7px;background:#0c1419;border:1px solid #1c2b30;padding:6px;border-radius:14px;width:max-content;max-width:100%}
+div[role="radiogroup"] label{background:transparent;border-radius:9px;padding:7px 15px;color:#91a5a3!important}
+div[role="radiogroup"] label:has(input:checked){background:#c8f169;color:#10170b!important}
+div[role="radiogroup"] label:has(input:checked) p{color:#10170b!important;font-weight:800}
+div[role="radiogroup"] label p{font-size:12px;font-weight:700}
+[data-testid="stPlotlyChart"]{background:#0d151b;border:1px solid #1b2b30;border-radius:18px;padding:9px}
+[data-testid="stDataFrame"]{border:1px solid #203137;border-radius:14px;overflow:hidden}
+[data-testid="stAlert"]{border-radius:12px}
+[data-testid="stSelectbox"] [data-baseweb="select"]>div{background:#101a20!important;border:1px solid #263a3c!important;border-radius:10px!important}
+hr{border-color:#1c2b30!important}
+.nova-eyebrow{font:500 10px 'DM Mono',monospace;letter-spacing:2.3px;color:#a6c76b;text-transform:uppercase}
+.nova-title{font-size:clamp(28px,3vw,43px);line-height:1.08;font-weight:800;letter-spacing:-1.9px;color:#f0f7f1;margin:8px 0}
+.nova-sub{font-size:13px;color:#819493;line-height:1.6}
+.nova-hero{background:linear-gradient(115deg,#14251f 0%,#101b1d 53%,#101820 100%);border:1px solid #30463a;border-radius:22px;padding:28px 30px;position:relative;overflow:hidden;min-height:210px}
+.nova-hero:after{content:'';position:absolute;width:310px;height:310px;border:1px solid #c8f16920;border-radius:50%;right:-75px;top:-145px;box-shadow:0 0 0 35px #c8f16908,0 0 0 75px #c8f16905}
+.nova-balance-label{font:500 10px 'DM Mono',monospace;letter-spacing:1.7px;color:#9eb3a4}
+.nova-balance{font-size:clamp(36px,4.6vw,61px);font-weight:800;letter-spacing:-2.7px;color:#f3f9f2;margin:9px 0 6px}
+.nova-change{font:600 13px 'DM Mono',monospace;color:#c8f169}
+.nova-panel{background:linear-gradient(145deg,#101a20,#0c141a);border:1px solid #1d3035;border-radius:17px;padding:19px 20px;height:100%}
+.nova-panel-label{font:500 10px 'DM Mono',monospace;letter-spacing:1.4px;color:#829994;text-transform:uppercase}
+.nova-panel-value{font-size:23px;font-weight:800;letter-spacing:-.7px;color:#edf5f2;margin-top:12px}
+.nova-panel-foot{font-size:11px;color:#82949a;margin-top:5px}
+.nova-section{font-size:18px;font-weight:800;letter-spacing:-.5px;color:#eaf4ef;margin:28px 0 5px}
+.nova-caption{font-size:11px;color:#7f9290;margin-bottom:13px}
+.nova-mono{font-family:'DM Mono',monospace}
+.nova-tag{display:inline-block;padding:6px 9px;border-radius:7px;background:#c8f16915;color:#c8f169;font:500 10px 'DM Mono',monospace;letter-spacing:.7px}
+.nova-line{height:1px;background:#1d2b30;margin:19px 0}
+@media(max-width:900px){.main .block-container{padding:1rem .8rem 2rem}.nova-hero{padding:22px}.nova-balance{font-size:38px}div[role="radiogroup"]{width:100%;overflow-x:auto}}
 </style>
-"""
-st.markdown(CSS, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
+# Encabezado y navegación principal
+st.markdown("<div class='nova-eyebrow'>NOVA <span style='color:#526b5b'>/</span> PRIVATE WEALTH PLATFORM</div>", unsafe_allow_html=True)
+nav = st.radio("Sección", ["◈  Overview", "▦  Portfolio", "⌁  Intelligence", "⇄  Activity"], horizontal=True, label_visibility="collapsed", key="nova_navigation")
+page = nav.split("  ",1)[1]
 
-def euros(value: float, decimals: int = 2) -> str:
-    if pd.isna(value) or not np.isfinite(value):
-        return "—"
-    return f"{value:,.{decimals}f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €"
+# Datos base normalizados para los paneles
+total_value = float(last["value"]) if len(portfolio) else 0.0
+total_invested = float(last["invested"]) if len(portfolio) else 0.0
+total_profit = float(last["profit"]) if len(portfolio) else 0.0
+total_return = (total_profit / total_invested * 100) if total_invested else 0.0
+prev_value = float(portfolio["value"].iloc[-2]) if len(portfolio) > 1 else total_value
+daily_eur = total_value - prev_value
+daily_pct = (daily_eur / prev_value * 100) if prev_value else 0.0
+positive = total_profit >= 0
+accent = "#c8f169" if positive else "#ff7185"
+value_fmt = f"{total_value:,.2f} €"
+profit_fmt = f"{total_profit:+,.2f} €"
+return_fmt = f"{total_return:+.2f}%"
+asof = pd.to_datetime(last["date"]).strftime("%d %b %Y") if len(portfolio) else "Sin datos"
 
+# OVERVIEW
+if page == "Overview":
+    st.markdown("<div class='nova-title'>Tu patrimonio,<br>en perspectiva.</div><div class='nova-sub'>Una lectura clara de lo que tienes, cómo evoluciona y qué está impulsando tus resultados.</div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+    left, right = st.columns([1.7,1], gap="medium")
+    with left:
+        st.markdown(f"""
+        <div class='nova-hero'>
+          <div class='nova-balance-label'>VALOR TOTAL DE CARTERA · {usuario.upper()}</div>
+          <div class='nova-balance'>{value_fmt}</div>
+          <div class='nova-change' style='color:{accent}'>{profit_fmt} &nbsp; ({return_fmt}) <span style='color:#829994;font-weight:400'>desde el capital aportado</span></div>
+          <div style='position:absolute;bottom:22px;right:28px;color:#91a69b;font:10px DM Mono;z-index:1'>ACTUALIZADO · {asof.upper()}</div>
+        </div>""", unsafe_allow_html=True)
+    with right:
+        st.markdown(f"""
+        <div class='nova-panel' style='min-height:210px'>
+          <div class='nova-panel-label'>Movimiento diario estimado</div>
+          <div class='nova-panel-value' style='color:{'#63e6be' if daily_eur>=0 else '#ff7185'}'>{daily_eur:+,.2f} €</div>
+          <div class='nova-panel-foot'>{daily_pct:+.2f}% respecto al último registro disponible</div>
+          <div class='nova-line'></div>
+          <div class='nova-panel-label'>Capital aportado</div>
+          <div style='font-size:20px;font-weight:800;color:#edf5f2;margin-top:7px'>{total_invested:,.2f} €</div>
+        </div>""", unsafe_allow_html=True)
 
-def pct(value: float) -> str:
-    return "—" if pd.isna(value) or not np.isfinite(value) else f"{value:+.2f} %".replace(".", ",")
+    st.markdown("<div class='nova-section'>Trayectoria del patrimonio</div><div class='nova-caption'>Valor de mercado frente a las aportaciones acumuladas</div>", unsafe_allow_html=True)
+    if not portfolio.empty:
+        period = st.selectbox("Ventana temporal", ["Todo el histórico","12 meses","6 meses","90 días","Año actual"], index=0, label_visibility="collapsed", key="nova_period")
+        chart_data = portfolio.copy()
+        end_date = chart_data["date"].max()
+        if period == "12 meses": chart_data = chart_data[chart_data["date"] >= end_date - pd.DateOffset(months=12)]
+        elif period == "6 meses": chart_data = chart_data[chart_data["date"] >= end_date - pd.DateOffset(months=6)]
+        elif period == "90 días": chart_data = chart_data[chart_data["date"] >= end_date - pd.Timedelta(days=90)]
+        elif period == "Año actual": chart_data = chart_data[chart_data["date"].dt.year == end_date.year]
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=chart_data["date"],y=chart_data["value"],name="Patrimonio",mode="lines",line=dict(color="#c8f169",width=3),fill="tozeroy",fillcolor="rgba(200,241,105,.09)",hovertemplate="%{x|%d %b %Y}<br><b>%{y:,.2f} €</b><extra></extra>"))
+        fig.add_trace(go.Scatter(x=chart_data["date"],y=chart_data["invested"],name="Aportaciones",mode="lines",line=dict(color="#71868b",width=1.5,dash="dot"),hovertemplate="%{x|%d %b %Y}<br>%{y:,.2f} €<extra></extra>"))
+        fig.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=390,margin=dict(l=12,r=20,t=18,b=12),hovermode="x unified",font=dict(family="Manrope",color="#91a5a0"),legend=dict(orientation="h",y=1.12,x=0),xaxis=dict(showgrid=False),yaxis=dict(showgrid=True,gridcolor="#203038",tickprefix="€ ",tickformat=",.0f"))
+        st.plotly_chart(fig,use_container_width=True,config={"displayModeBar":False})
+    else:
+        st.info("Todavía no hay histórico suficiente para mostrar la evolución.")
 
+    c1,c2,c3 = st.columns(3)
+    for col,(label,val,foot) in zip([c1,c2,c3],[
+        ("RENTABILIDAD TOTAL",return_fmt,"Sobre el capital aportado"),
+        ("RESULTADO ACUMULADO",profit_fmt,"Beneficio o pérdida latente"),
+        ("FONDOS EN CARTERA",str(len(resumen)),"Posiciones con movimientos registrados")]):
+        with col:
+            st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{label}</div><div class='nova-panel-value'>{val}</div><div class='nova-panel-foot'>{foot}</div></div>",unsafe_allow_html=True)
 
-def safe_div(numer: float, denom: float) -> float:
-    return float(numer / denom) if pd.notna(denom) and denom != 0 else np.nan
+    st.markdown("<div class='nova-section'>Mapa de posiciones</div><div class='nova-caption'>Las posiciones que más contribuyen al valor total de la cartera</div>",unsafe_allow_html=True)
+    mix = resumen.copy()
+    mix = mix[mix["valor_actual"].fillna(0)>0].sort_values("valor_actual",ascending=False)
+    if not mix.empty:
+        col_a,col_b = st.columns([1.05,1.4],gap="large")
+        with col_a:
+            fig_d = go.Figure(go.Pie(labels=mix["fund"],values=mix["valor_actual"],hole=.78,sort=False,textinfo="none",marker=dict(colors=["#c8f169","#63e6be","#62c7e8","#b59cff","#f3b86b","#ee8ca6","#7f9da8"],line=dict(color="#0d151b",width=3)),hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<br>%{percent}<extra></extra>"))
+            fig_d.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=310,margin=dict(l=5,r=5,t=5,b=5),showlegend=True,legend=dict(font=dict(size=10,color="#aabbb2")),annotations=[dict(text=f"{total_value:,.0f} €",x=.5,y=.5,font=dict(size=17,color="#edf5f2"),showarrow=False)])
+            st.plotly_chart(fig_d,use_container_width=True,config={"displayModeBar":False})
+        with col_b:
+            for _,r in mix.head(7).iterrows():
+                weight = (r["valor_actual"]/total_value*100) if total_value else 0
+                st.markdown(f"""<div style='padding:10px 0;border-bottom:1px solid #1d2b30'>
+                <div style='display:flex;justify-content:space-between;gap:12px'><span style='font-size:12px;font-weight:700;color:#e6f0e9'>{r['fund']}</span><span class='nova-mono' style='font-size:11px;color:#dce9df'>{r['valor_actual']:,.2f} €</span></div>
+                <div style='height:4px;background:#25343a;border-radius:8px;margin:8px 0'><div style='height:100%;width:{min(weight,100):.2f}%;background:#c8f169;border-radius:8px'></div></div>
+                <div style='font:10px DM Mono;color:#829994'>{weight:.1f}% DEL PATRIMONIO</div></div>""",unsafe_allow_html=True)
 
+# PORTFOLIO
+elif page == "Portfolio":
+    st.markdown("<div class='nova-title'>Portfolio</div><div class='nova-sub'>Cada posición, sus resultados y su peso real dentro de tu patrimonio.</div>",unsafe_allow_html=True)
+    st.markdown("<div style='height:15px'></div>",unsafe_allow_html=True)
+    positions = resumen.copy().sort_values("valor_actual",ascending=False)
+    if not positions.empty:
+        positions["Peso"] = positions["valor_actual"]/positions["valor_actual"].sum()*100
+        positions["Rentabilidad"] = positions["rentabilidad"]
+        positions["Resultado"] = positions["beneficio"]
+        show = positions[["fund","valor_actual","invertido","beneficio","rentabilidad","Peso"]].rename(columns={"fund":"Fondo","valor_actual":"Valor actual (€)","invertido":"Aportado (€)","beneficio":"Resultado (€)","rentabilidad":"Rentabilidad (%)","Peso":"Peso (%)"})
+        st.dataframe(show,use_container_width=True,hide_index=True,column_config={
+            "Valor actual (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "Aportado (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "Resultado (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "Rentabilidad (%)":st.column_config.NumberColumn(format="%.2f %%"),
+            "Peso (%)":st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f %%")
+        })
+        st.markdown("<div class='nova-section'>Explorar una posición</div><div class='nova-caption'>Análisis individual del fondo seleccionado</div>",unsafe_allow_html=True)
+        selected = st.selectbox("Seleccionar fondo",positions["fund"].tolist(),label_visibility="collapsed",key="nova_fund")
+        row = positions[positions["fund"]==selected].iloc[0]
+        a,b,c,d = st.columns(4)
+        vals=[("VALOR ACTUAL",row["valor_actual"],"€"),("CAPITAL APORTADO",row["invertido"],"€"),("RESULTADO",row["beneficio"],"€"),("RENTABILIDAD",row["rentabilidad"],"%")]
+        for col,(lab,v,suf) in zip([a,b,c,d],vals):
+            with col: st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value'>{v:,.2f} {suf}</div></div>",unsafe_allow_html=True)
+        hist_one=hist_df[hist_df["fund"]==selected].sort_values("date")
+        if not hist_one.empty:
+            f=go.Figure(go.Scatter(x=hist_one["date"],y=hist_one["vl"],mode="lines",line=dict(color="#c8f169",width=2.7),fill="tozeroy",fillcolor="rgba(200,241,105,.07)",hovertemplate="%{x|%d/%m/%Y}<br>%{y:.4f} €<extra></extra>"))
+            f.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=330,margin=dict(l=10,r=10,t=15,b=10),font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038"))
+            st.plotly_chart(f,use_container_width=True,config={"displayModeBar":False})
+    else: st.info("No hay posiciones para mostrar.")
 
-def parse_number(series: pd.Series) -> pd.Series:
-    """Admite decimales españoles, miles y sufijos EUR."""
-    s = series.astype("string").str.replace(r"(?i)\s*(?:EUR|€)\s*", "", regex=True).str.strip()
-    # Si hay ambos separadores, se asume ',' decimal y '.' de miles.
-    both = s.str.contains(",", regex=False, na=False) & s.str.contains(".", regex=False, na=False)
-    s.loc[both] = s.loc[both].str.replace(".", "", regex=False)
-    s = s.str.replace(" ", "", regex=False).str.replace(",", ".", regex=False)
-    return pd.to_numeric(s, errors="coerce")
+# INTELLIGENCE
+elif page == "Intelligence":
+    st.markdown("<div class='nova-title'>Intelligence</div><div class='nova-sub'>Lee el comportamiento de tu cartera desde diferentes ángulos.</div>",unsafe_allow_html=True)
+    if not resumen.empty:
+        st.markdown("<div class='nova-section'>Concentración y exposición</div><div class='nova-caption'>Distribución relativa por posición. El área representa el peso de cada fondo.</div>",unsafe_allow_html=True)
+        tree=resumen[resumen["valor_actual"]>0].copy()
+        if not tree.empty:
+            fig_tree=px.treemap(tree,path=["fund"],values="valor_actual",color="rentabilidad",color_continuous_scale=["#ff7185","#182a2c","#c8f169"],color_continuous_midpoint=0)
+            fig_tree.update_traces(textfont=dict(size=14),hovertemplate="<b>%{label}</b><br>Valor: %{value:,.2f} €<br>Peso: %{percentRoot:.1%}<extra></extra>")
+            fig_tree.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=440,margin=dict(l=5,r=5,t=5,b=5),font=dict(family="Manrope",color="#edf5f2"),coloraxis_colorbar=dict(title="Rentabilidad",ticksuffix="%"))
+            st.plotly_chart(fig_tree,use_container_width=True,config={"displayModeBar":False})
+    if not portfolio.empty:
+        st.markdown("<div class='nova-section'>Rendimiento mensual</div><div class='nova-caption'>Resultado mensual estimado en euros y porcentaje sobre el valor previo.</div>",unsafe_allow_html=True)
+        hist_month=portfolio.copy()
+        hist_month["year"]=hist_month["date"].dt.year
+        hist_month["month"]=hist_month["date"].dt.month
+        monthly=hist_month.groupby(["year","month"],as_index=False).last().sort_values(["year","month"])
+        monthly["previous"]=monthly["value"].shift(1)
+        monthly["monthly_pct"]=(monthly["profit"].diff()/monthly["previous"])*100
+        monthly["monthly_eur"]=monthly["profit"].diff()
+        if len(monthly):
+            monthly.loc[monthly.index[0],"monthly_pct"]=(monthly.iloc[0]["profit"]/monthly.iloc[0]["invested"]*100) if monthly.iloc[0]["invested"] else 0
+            monthly.loc[monthly.index[0],"monthly_eur"]=monthly.iloc[0]["profit"]
+            monthly["month_name"]=monthly["date"].dt.strftime("%b")
+            figm=go.Figure(go.Bar(x=monthly["date"],y=monthly["monthly_pct"],marker_color=["#c8f169" if x>=0 else "#ff7185" for x in monthly["monthly_pct"]],customdata=monthly["monthly_eur"],hovertemplate="%{x|%b %Y}<br><b>%{y:+.2f}%</b><br>%{customdata:+,.2f} €<extra></extra>"))
+            figm.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=330,margin=dict(l=10,r=10,t=15,b=10),font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038",ticksuffix="%"))
+            st.plotly_chart(figm,use_container_width=True,config={"displayModeBar":False})
+    # Métricas por fondo
+    st.markdown("<div class='nova-section'>Pulso de las posiciones</div><div class='nova-caption'>Variación del último valor liquidativo disponible frente a referencias anteriores.</div>",unsafe_allow_html=True)
+    pulse=final[["Fondo","1 día (%)","7 días (%)","1 mes (%)","Rentabilidad (%)"]].copy()
+    st.dataframe(pulse,use_container_width=True,hide_index=True,column_config={c:st.column_config.NumberColumn(format="%.2f %%") for c in ["1 día (%)","7 días (%)","1 mes (%)","Rentabilidad (%)"]})
 
+# ACTIVITY
+else:
+    st.markdown("<div class='nova-title'>Activity</div><div class='nova-sub'>El recorrido de tus aportaciones y el efecto que han tenido en cada posición.</div>",unsafe_allow_html=True)
+    fund_filter=st.selectbox("Filtrar movimientos",["Todos"]+sorted(df["fund"].dropna().unique().tolist()),label_visibility="collapsed",key="nova_activity_filter")
+    tx=df.copy() if fund_filter=="Todos" else df[df["fund"]==fund_filter].copy()
+    tx=tx.sort_values("date",ascending=False)
+    if not tx.empty:
+        total_tx=float(tx["amount"].sum())
+        n_tx=len(tx)
+        ca,cb,cc=st.columns(3)
+        for col,(lab,val,unit) in zip([ca,cb,cc],[("MOVIMIENTOS",n_tx,""),("CAPITAL APORTADO",total_tx," €"),("FONDOS DISTINTOS",tx["fund"].nunique(),"")]):
+            with col: st.markdown(f"<div class='nova-panel'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value'>{val:,.2f}{unit}</div></div>",unsafe_allow_html=True)
+        st.markdown("<div class='nova-section'>Historial de compras</div><div class='nova-caption'>Cada punto representa una aportación. El tamaño refleja su importe.</div>",unsafe_allow_html=True)
+        if fund_filter!="Todos":
+            hist_one=hist_df[hist_df["fund"]==fund_filter].sort_values("date")
+            if not hist_one.empty:
+                figtx=go.Figure()
+                figtx.add_trace(go.Scatter(x=hist_one["date"],y=hist_one["vl"],mode="lines",name="Valor liquidativo",line=dict(color="#c8f169",width=2.5)))
+                figtx.add_trace(go.Scatter(x=tx["date"],y=tx["price"],mode="markers",name="Compras",marker=dict(size=10,color="#62c7e8",line=dict(color="#eaf5f2",width=1)),customdata=tx[["amount","units"]],hovertemplate="%{x|%d/%m/%Y}<br>Compra: %{y:.4f} €<br>Importe: %{customdata[0]:,.2f} €<br>Participaciones: %{customdata[1]:.4f}<extra></extra>"))
+                figtx.update_layout(template="plotly_dark",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",height=390,margin=dict(l=10,r=10,t=15,b=10),hovermode="closest",font=dict(color="#91a5a0"),xaxis=dict(showgrid=False),yaxis=dict(gridcolor="#203038"))
+                st.plotly_chart(figtx,use_container_width=True,config={"displayModeBar":False})
+        table=tx[["date","fund","amount","price","units","valor_actual","beneficio","rentabilidad"]].rename(columns={"date":"Fecha","fund":"Fondo","amount":"Importe (€)","price":"VL compra (€)","units":"Participaciones","valor_actual":"Valor actual (€)","beneficio":"Resultado (€)","rentabilidad":"Rentabilidad (%)"})
+        st.dataframe(table,use_container_width=True,hide_index=True,column_config={
+            "Fecha":st.column_config.DateColumn(format="DD/MM/YYYY"),
+            "Importe (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "VL compra (€)":st.column_config.NumberColumn(format="%.4f €"),
+            "Participaciones":st.column_config.NumberColumn(format="%.4f"),
+            "Valor actual (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "Resultado (€)":st.column_config.NumberColumn(format="%.2f €"),
+            "Rentabilidad (%)":st.column_config.NumberColumn(format="%.2f %%")
+        })
+    else:
+        st.info("No hay aportaciones registradas para esta cartera.")
 
-def parse_dates(series: pd.Series) -> pd.Series:
-    values = series.astype("string").str.strip()
-    european = pd.to_datetime(values, format="%d/%m/%Y", errors="coerce")
-    iso = pd.to_datetime(values, format="%Y-%m-%d", errors="coerce")
-    return european.fillna(iso).dt.normalize()
-
-
-@st.cache_resource(show_spinner=False)
-def sheets_client():
-    if "gcp_service_account" not in st.secrets:
-        raise RuntimeError("Falta el secreto 'gcp_service_account' en Streamlit.")
-    credentials = Credentials.from_service_account_info(
-        dict(st.secrets["gcp_service_account"]), scopes=SCOPES
-    )
-    return gspread.authorize(credentials)
-
-
-@st.cache_data(ttl=300, show_spinner=False)
-def read_sheet(name: str) -> pd.DataFrame:
-    values = sheets_client().open_by_key(SHEET_ID).worksheet(name).get_all_values()
-    if not values:
-        return pd.DataFrame()
-    return pd.DataFrame(values[1:], columns=[c.strip() for c in values[0]])
-
-
-def require_columns(frame: pd.DataFrame, cols: list[str], sheet: str) -> None:
-    missing = sorted(set(cols) - set(frame.columns))
-    if missing:
-        raise ValueError(f"La hoja '{sheet}' no contiene estas columnas: {', '.join(missing)}")
-
-
-def sanitize_catalog(raw: pd.DataFrame) -> pd.DataFrame:
-    require_columns(raw, ["isin", "fondo"], "Fondos")
-    out = raw.copy()
-    out["isin"] = out["isin"].astype(str).str.strip().str.upper()
-    out["fondo"] = out["fondo"].astype(str).str.strip()
-    out = out[(out["isin"] != "") & (out["fondo"] != "")].drop_duplicates("isin", keep="last")
-    out["orden"] = pd.to_numeric(out["orden"], errors="coerce") if "orden" in out else 9999
-    return out.sort_values(["orden", "fondo"], na_position="last")
-
-
-def sanitize_transactions(raw: pd.DataFrame, catalog: pd.DataFrame) -> pd.DataFrame:
-    require_columns(raw, ["date", "amount", "price", "isin"], "Aportaciones")
-    out = raw.copy()
-    out["date"] = parse_dates(out["date"])
-    out["amount"] = parse_number(out["amount"])
-    out["price"] = parse_number(out["price"])
-    out["isin"] = out["isin"].astype(str).str.strip().str.upper()
-    out["fund"] = out["isin"].map(catalog.set_index("isin")["fondo"])
-    if "fund" in raw:
-        out["fund"] = out["fund"].fillna(raw["fund"].astype(str).str.strip())
-    invalid = out["date"].isna() | out["amount"].isna() | (out["amount"] <= 0) | out["price"].isna() | (out["price"] <= 0)
-    if invalid.any():
-        st.warning(f"Se han descartado {int(invalid.sum())} aportaciones con fecha, importe o precio no válidos.")
-    out = out.loc[~invalid].copy()
-    out["units"] = out["amount"] / out["price"]
-    return out
-
-
-def sanitize_history(raw: pd.DataFrame, catalog: pd.DataFrame) -> pd.DataFrame:
-    require_columns(raw, ["date", "isin", "vl"], "HistoricoVL")
-    out = raw.copy()
-    out["date"] = parse_dates(out["date"])
-    out["isin"] = out["isin"].astype(str).str.strip().str.upper()
-    out["vl"] = parse_number(out["vl"])
-    out = out.dropna(subset=["date", "vl"])
-    out = out[out["vl"] > 0]
-    out = out.sort_values("date").drop_duplicates(["date", "isin"], keep="last")
-    out["fund"] = out["isin"].map(catalog.set_index("isin")["fondo"])
-    return out.sort_values(["isin", "date"])
-
-
-def current_positions(transactions: pd.DataFrame, history: pd.DataFrame, catalog: pd.DataFrame) -> pd.DataFrame:
-    latest = history.sort_values("date").groupby("isin", as_index=False).tail(1)
-    last_price = latest.set_index("isin")["vl"]
-    last_date = latest.set_index("isin")["date"]
-    bought = transactions.groupby("isin", as_index=False).agg(
-        invested=("amount", "sum"), units=("units", "sum"), operations=("isin", "size")
-    )
-    result = bought.merge(catalog[["isin", "fondo", "orden"]], on="isin", how="left")
-    result["fund"] = result["fondo"].fillna(result["isin"])
-    result["nav"] = result["isin"].map(last_price)
-    result["nav_date"] = result["isin"].map(last_date)
-    result["value"] = result["units"] * result["nav"]
-    result["profit"] = result["value"] - result["invested"]
-    result["return_pct"] = result["profit"] / result["invested"] * 100
-    return result.sort_values(["orden", "fund"], na_position="last")
-
-
-def nav_changes(history: pd.DataFrame, isin: str) -> dict:
-    rows = history[history["isin"] == isin].sort_values("date")
-    if rows.empty:
-        return {"1D": np.nan, "7D": np.nan, "30D": np.nan}
-    end = rows.iloc[-1]
-    values = {}
-    previous = rows.iloc[-2]["vl"] if len(rows) >= 2 else np.nan
-    values["1D"] = (end["vl"] / previous - 1) * 100 if pd.notna(previous) else np.nan
-    for days, name in [(7, "7D"), (30, "30D")]:
-        older = rows[rows["date"] <= end["date"] - pd.Timedelta(days=days)]
-        values[name] = (end["vl"] / older.iloc[-1]["vl"] - 1) * 100 if not older.empty else np.nan
-    return values
-
-
-def build_evolution(transactions: pd.DataFrame, history: pd.DataFrame) -> pd.DataFrame:
-    """Valor diario basado en participaciones y último VL conocido, sin inventar cotizaciones.
-
-    Solo se publica el total cuando existe cotización para todos los fondos activos.
-    Las fechas finales se limitan a la última cotización realmente disponible.
-    """
-    if transactions.empty or history.empty:
-        return pd.DataFrame(columns=["date", "invested", "value", "profit", "daily_eur", "daily_pct", "cashflow"])
-    final_date = history[history["isin"].isin(transactions["isin"].unique())]["date"].max()
-    first_date = transactions["date"].min()
-    if pd.isna(final_date) or final_date < first_date:
-        return pd.DataFrame(columns=["date", "invested", "value", "profit", "daily_eur", "daily_pct", "cashflow"])
-    trans = transactions[transactions["date"] <= final_date].copy()
-    dates = pd.date_range(first_date, final_date, freq="D")
-    total_invested = pd.Series(0.0, index=dates)
-    total_value = pd.Series(0.0, index=dates)
-    total_flows = pd.Series(0.0, index=dates)
-    complete = pd.Series(True, index=dates)
-
-    for isin, group in trans.groupby("isin"):
-        invested = group.groupby("date")["amount"].sum().reindex(dates, fill_value=0.0)
-        units = group.groupby("date")["units"].sum().reindex(dates, fill_value=0.0)
-        running_units = units.cumsum()
-        prices = (history[history["isin"] == isin].drop_duplicates("date", keep="last")
-                  .set_index("date")["vl"].sort_index())
-        prices = prices.reindex(prices.index.union(dates)).sort_index().ffill().reindex(dates)
-        # Antes de la primera compra no hace falta disponer de VL.
-        eligible = (running_units <= 0) | prices.notna()
-        complete &= eligible
-        total_invested += invested.cumsum()
-        total_flows += invested
-        total_value += (running_units * prices).where(running_units > 0, 0).fillna(0)
-
-    evolution = pd.DataFrame({"date": dates, "invested": total_invested.values,
-                              "value": total_value.values, "cashflow": total_flows.values,
-                              "complete": complete.values})
-    evolution = evolution[evolution["complete"] & (evolution["invested"] > 0)].copy()
-    if evolution.empty:
-        return evolution
-    evolution["profit"] = evolution["value"] - evolution["invested"]
-    evolution["daily_eur"] = evolution["value"].diff() - evolution["cashflow"]
-    evolution["daily_pct"] = evolution.apply(
-        lambda r: safe_div(r["daily_eur"] * 100, r["value"] - r["daily_eur"] - r["cashflow"]), axis=1
-    )
-    # Un salto a través de días sin valoración completa no es una variación diaria real.
-    gap = evolution["date"].diff().dt.days.ne(1)
-    evolution.loc[gap, ["daily_eur", "daily_pct"]] = np.nan
-    return evolution.drop(columns="complete").reset_index(drop=True)
-
-
-def monthly_summary(evolution: pd.DataFrame) -> pd.DataFrame:
-    if evolution.empty:
-        return pd.DataFrame()
-    e = evolution.copy()
-    e["period"] = e["date"].dt.to_period("M")
-    closes = e.groupby("period", as_index=False).last()
-    closes["profit_delta"] = closes["profit"].diff()
-    closes["return_pct"] = closes["profit_delta"] / closes["value"].shift(1) * 100
-    if not closes.empty:
-        closes.loc[0, "profit_delta"] = closes.loc[0, "profit"]
-        closes.loc[0, "return_pct"] = safe_div(closes.loc[0, "profit"] * 100, closes.loc[0, "invested"])
-    return closes
-
-
-def plot_style(fig: go.Figure, height: int = 390) -> go.Figure:
-    fig.update_layout(
-        template="plotly_dark", paper_bgcolor=PLOT_BG, plot_bgcolor=PLOT_BG,
-        font=dict(color="#B9C8E2", family="sans-serif"),
-        height=height, margin=dict(l=5, r=8, t=30, b=8),
-        hovermode="x unified", legend=dict(orientation="h", y=1.12, x=0),
-    )
-    fig.update_xaxes(showgrid=False, zeroline=False)
-    fig.update_yaxes(gridcolor="rgba(128,151,190,.14)", zerolinecolor="rgba(128,151,190,.24)")
-    return fig
-
-
-
-def parse_csv(file, catalog: pd.DataFrame, existing: pd.DataFrame) -> tuple[pd.DataFrame, list]:
-    content = file.getvalue()
-    try:
-        raw = pd.read_csv(BytesIO(content), sep=";", dtype=str, encoding="utf-8-sig")
-    except UnicodeDecodeError:
-        raw = pd.read_csv(BytesIO(content), sep=";", dtype=str, encoding="cp1252")
-    cols = ["Fecha de la orden", "ISIN", "Importe estimado", "Nº de participaciones"]
-    require_columns(raw, cols, "CSV del banco")
-    preview = pd.DataFrame()
-    preview["date"] = parse_dates(raw["Fecha de la orden"])
-    preview["isin"] = raw["ISIN"].astype(str).str.strip().str.upper()
-    preview["amount"] = parse_number(raw["Importe estimado"])
-    preview["units"] = parse_number(raw["Nº de participaciones"])
-    preview["price"] = preview["amount"] / preview["units"]
-    preview["fund"] = preview["isin"].map(catalog.set_index("isin")["fondo"])
-
-    current_keys = set(zip(existing["date"].dt.strftime("%Y-%m-%d"), existing["isin"], existing["amount"].round(2)))
-    imported_keys = set()
-    statuses, rows = [], []
-    for row in preview.itertuples(index=False):
-        valid = (pd.notna(row.date) and pd.notna(row.amount) and row.amount > 0
-                 and pd.notna(row.units) and np.isfinite(row.units) and row.units > 0
-                 and pd.notna(row.price) and np.isfinite(row.price) and pd.notna(row.fund))
-        if not valid:
-            statuses.append("Revisar: datos inválidos o ISIN desconocido")
-            continue
-        key = (row.date.strftime("%Y-%m-%d"), row.isin, round(float(row.amount), 2))
-        if key in current_keys or key in imported_keys:
-            statuses.append("Duplicado")
-            continue
-        imported_keys.add(key)
-        statuses.append("Lista para importar")
-        rows.append([row.date.strftime("%d/%m/%Y"), round(float(row.amount), 2),
-                     round(float(row.price), 8), row.fund, row.isin])
-    preview["Estado"] = statuses
-    return preview, rows
-
-
-def sidebar(catalog: pd.DataFrame) -> str:
-    with st.sidebar:
-        st.markdown('<div class="sidebar-title">Área de trabajo</div>', unsafe_allow_html=True)
-        user = st.selectbox("Cartera activa", list(SHEETS))
-        st.caption("Datos sincronizados con Google Sheets · Caché de 5 min")
-        st.divider()
-        st.markdown('<div class="sidebar-title">Operaciones</div>', unsafe_allow_html=True)
-        file = st.file_uploader("Importar órdenes (CSV)", type=["csv"])
-        if file is not None:
-            try:
-                existing = sanitize_transactions(read_sheet(SHEETS[user]), catalog)
-                preview, rows = parse_csv(file, catalog, existing)
-                st.caption(f"{len(rows)} nuevas de {len(preview)} filas analizadas")
-                show = preview[["date", "fund", "amount", "Estado"]].copy()
-                show["date"] = show["date"].dt.strftime("%d/%m/%Y")
-                show["amount"] = show["amount"].apply(euros)
-                st.dataframe(show.rename(columns={"date": "Fecha", "fund": "Fondo", "amount": "Importe"}),
-                             hide_index=True, width="stretch", height=220)
-                if st.button("Confirmar importación", type="primary", width="stretch", disabled=not rows):
-                    sheets_client().open_by_key(SHEET_ID).worksheet(SHEETS[user]).append_rows(
-                        rows, value_input_option="USER_ENTERED"
-                    )
-                    read_sheet.clear()
-                    st.success(f"Se han incorporado {len(rows)} operaciones.")
-                    st.rerun()
-            except (ValueError, gspread.exceptions.APIError) as exc:
-                st.error(f"No se pudo validar el CSV: {exc}")
-        st.divider()
-        if actualizar_valores is None:
-            st.caption("Actualización de cotizaciones no disponible: falta actualizar_valores.py")
-        elif st.button("Actualizar cotizaciones", width="stretch"):
-            try:
-                with st.spinner("Actualizando valores liquidativos…"):
-                    actualizar_valores()
-                read_sheet.clear()
-                st.success("Cotizaciones actualizadas")
-                st.rerun()
-            except Exception as exc:
-                st.error(f"No se han podido actualizar las cotizaciones: {exc}")
-        st.divider()
-        st.caption("Importes expresados en EUR. Rentabilidades orientativas sin ajustar por impuestos o comisiones externas.")
-    return user
-
-
-def dashboard(user: str, catalog: pd.DataFrame, transactions: pd.DataFrame, history: pd.DataFrame) -> None:
-    positions = current_positions(transactions, history, catalog)
-    evolution = build_evolution(transactions, history)
-    latest_nav = history[history["isin"].isin(transactions["isin"])]["date"].max()
-    last_dates = positions["nav_date"].dropna()
-    min_nav = last_dates.min() if not last_dates.empty else pd.NaT
-    max_nav = last_dates.max() if not last_dates.empty else pd.NaT
-
-    st.markdown(f'''<div class="hero"><p class="eyebrow">ATLAS / INFORME PATRIMONIAL</p>
-    <h1>Cartera de {escape(user)}</h1><p>Seguimiento de inversiones, evolución y distribución del patrimonio.</p></div>''',
-                unsafe_allow_html=True)
-    if positions.empty:
-        st.info("Todavía no hay aportaciones válidas para esta cartera.")
-        return
-    if positions["nav"].isna().any():
-        unknown = ", ".join(positions.loc[positions["nav"].isna(), "fund"].astype(str))
-        st.warning(f"Faltan cotizaciones para: {unknown}. Los totales de la cartera no se muestran como completos.")
-    if pd.notna(min_nav) and pd.notna(max_nav) and min_nav < max_nav:
-        st.caption(f"Últimos VL por fondo entre {min_nav:%d/%m/%Y} y {max_nav:%d/%m/%Y}. Algunas cotizaciones pueden estar desfasadas.")
-    elif pd.notna(latest_nav):
-        st.caption(f"Última fecha de valor liquidativo registrada: {latest_nav:%d/%m/%Y}.")
-
-    complete = positions["nav"].notna().all()
-    capital = float(positions["invested"].sum())
-    value = float(positions["value"].sum()) if complete else np.nan
-    profit = value - capital
-    gross_return = safe_div(profit * 100, capital)
-    monthly = monthly_summary(evolution)
-    monthly_change = float(monthly.iloc[-1]["profit_delta"]) if complete and not monthly.empty else np.nan
-    monthly_pct = float(monthly.iloc[-1]["return_pct"]) if complete and not monthly.empty else np.nan
-
-    daily = evolution.iloc[-1] if not evolution.empty else None
-    daily_value = float(daily["daily_eur"]) if daily is not None and complete else np.nan
-    daily_percent = float(daily["daily_pct"]) if daily is not None and complete else np.nan
-    a, b, c, d, e = st.columns(5)
-    a.metric("Patrimonio actual", euros(value), help="Suma de participaciones × último VL disponible")
-    b.metric("Capital aportado", euros(capital), help="Suma de las aportaciones registradas")
-    c.metric("Resultado acumulado", euros(profit), pct(gross_return), delta_color="normal")
-    d.metric("Cambio diario*", euros(daily_value), pct(daily_percent))
-    e.metric("Cambio del mes*", euros(monthly_change), pct(monthly_pct))
-    st.markdown('<p class="section-note">* Cambio diario: variación desde el día anterior descontando aportaciones. Cambio mensual: variación del resultado frente al cierre anterior. No son TWR/XIRR.</p>', unsafe_allow_html=True)
-
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "Resumen", "Evolución", "Rendimiento mensual", "Distribución", "Operaciones"
-    ])
-
-    with tab1:
-        st.subheader("Posiciones de la cartera")
-        rows = positions.copy()
-        for period in ["1D", "7D", "30D"]:
-            rows[period] = rows["isin"].map(lambda isin: nav_changes(history, isin)[period])
-        rows = rows.rename(columns={"fund": "Fondo", "invested": "Aportado", "value": "Valor actual",
-                                     "profit": "Resultado", "return_pct": "Rentabilidad", "nav": "VL",
-                                     "nav_date": "Fecha VL"})
-        st.dataframe(rows[["Fondo", "Aportado", "Valor actual", "Resultado", "Rentabilidad", "1D", "7D", "30D", "VL", "Fecha VL"]],
-                     hide_index=True, width="stretch",
-                     column_config={
-                         "Aportado": st.column_config.NumberColumn(format="%.2f €"),
-                         "Valor actual": st.column_config.NumberColumn(format="%.2f €"),
-                         "Resultado": st.column_config.NumberColumn(format="%.2f €"),
-                         "Rentabilidad": st.column_config.NumberColumn(format="%+.2f %%"),
-                         "1D": st.column_config.NumberColumn(format="%+.2f %%"),
-                         "7D": st.column_config.NumberColumn(format="%+.2f %%"),
-                         "30D": st.column_config.NumberColumn(format="%+.2f %%"),
-                         "VL": st.column_config.NumberColumn(format="%.4f €"),
-                         "Fecha VL": st.column_config.DateColumn(format="DD/MM/YYYY"),
-                     })
-        st.caption("1D: última observación disponible; 7D y 30D: comparación con la última cotización anterior o igual a la fecha objetivo.")
-
-    with tab2:
-        st.subheader("Evolución patrimonial")
-        if evolution.empty:
-            st.info("Se necesitan cotizaciones históricas para valorar la cartera.")
-        else:
-            periods = {"Todo": None, "1 mes": 30, "3 meses": 90, "6 meses": 180, "1 año": 365}
-            choice = st.segmented_control("Periodo", list(periods), default="Todo") if hasattr(st, "segmented_control") else st.radio("Periodo", list(periods), horizontal=True)
-            choice = choice if choice in periods else "Todo"
-            window = evolution.copy()
-            if periods[choice] is not None:
-                window = window[window["date"] >= window["date"].max() - pd.Timedelta(days=periods[choice])]
-            left, right = st.columns(2)
-            with left:
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=window["date"], y=window["invested"], name="Aportado", mode="lines",
-                                         line=dict(color="#7186A8", width=2, dash="dot")))
-                fig.add_trace(go.Scatter(x=window["date"], y=window["value"], name="Valor cartera", mode="lines",
-                                         line=dict(color=COLORS[0], width=3), fill="tonexty", fillcolor="rgba(107,156,255,.09)"))
-                st.plotly_chart(plot_style(fig), width="stretch", config={"displayModeBar": False})
-            with right:
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=window["date"], y=window["profit"], name="Resultado acumulado",
-                                         mode="lines", line=dict(color=COLORS[1], width=3),
-                                         fill="tozeroy", fillcolor="rgba(80,203,169,.10)"))
-                fig.add_hline(y=0, line_color="#60718E", line_width=1)
-                st.plotly_chart(plot_style(fig), width="stretch", config={"displayModeBar": False})
-            st.caption("Se utiliza el último VL conocido de cada fondo. Los días sin cambios de VL pueden mostrar un valor constante.")
-
-    with tab3:
-        st.subheader("Resultados por mes")
-        if monthly.empty:
-            st.info("No hay suficientes datos de evolución para calcular resultados mensuales.")
-        else:
-            mode = st.radio("Mostrar", ["Euros", "Porcentaje"], horizontal=True)
-            monthly["Año"] = monthly["period"].dt.year
-            monthly["Mes"] = monthly["period"].dt.month
-            field = "profit_delta" if mode == "Euros" else "return_pct"
-            pivot = monthly.pivot(index="Mes", columns="Año", values=field).reindex(range(1, 13))
-            months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-            pivot.index = months
-            st.dataframe(pivot.style.format(lambda v: euros(v) if mode == "Euros" else pct(v), na_rep="—")
-                         .background_gradient(cmap="RdYlGn", axis=None), width="stretch")
-            st.caption("Los porcentajes son cambios del beneficio divididos por el patrimonio al cierre anterior; no son TWR/XIRR. En el primer mes se usa el capital aportado.")
-
-    with tab4:
-        st.subheader("Asignación por fondo")
-        allocated = positions.dropna(subset=["value"]).query("value > 0").copy()
-        if allocated.empty:
-            st.info("Sin posiciones valoradas para mostrar.")
-        else:
-            show1, show2 = st.columns([1.25, 1])
-            with show1:
-                fig = px.pie(allocated, names="fund", values="value", hole=.66, color_discrete_sequence=COLORS)
-                fig.update_traces(textinfo="percent", textposition="inside", marker=dict(line=dict(color="#0B1020", width=3)),
-                                  hovertemplate="%{label}<br>%{value:,.2f} € · %{percent}<extra></extra>")
-                fig.update_layout(showlegend=True, legend=dict(orientation="v", y=.5, x=1),
-                                  margin=dict(t=10, b=10, l=5, r=5))
-                st.plotly_chart(plot_style(fig, 440), width="stretch", config={"displayModeBar": False})
-            with show2:
-                allocated["Peso"] = allocated["value"] / allocated["value"].sum() * 100
-                allocated = allocated.sort_values("value", ascending=False)
-                st.dataframe(allocated[["fund", "Peso", "value"]].rename(columns={"fund": "Fondo", "value": "Valor"}),
-                             hide_index=True, width="stretch",
-                             column_config={"Peso": st.column_config.ProgressColumn("Peso", min_value=0,max_value=100, format="%.1f %%"),
-                                            "Valor": st.column_config.NumberColumn(format="%.2f €")})
-            if not complete:
-                st.warning("Distribución parcial: faltan VL de algunas posiciones.")
-
-    with tab5:
-        st.subheader("Historial de aportaciones")
-        options = ["Todos"] + positions["fund"].dropna().sort_values().unique().tolist()
-        selection = st.selectbox("Fondo", options)
-        detailed = transactions.copy()
-        detailed["fund"] = detailed["isin"].map(catalog.set_index("isin")["fondo"]).fillna(detailed["isin"])
-        if selection != "Todos":
-            detailed = detailed[detailed["fund"] == selection]
-            ids = detailed["isin"].unique()
-            nav = history[history["isin"].isin(ids)].sort_values("date")
-            if not nav.empty:
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=nav["date"], y=nav["vl"], name="VL", line=dict(color=COLORS[0], width=3)))
-                fig.add_trace(go.Scatter(x=detailed["date"], y=detailed["price"], name="Precio de compra", mode="markers",
-                                         marker=dict(color=COLORS[1], size=11, line=dict(color="#E9F0FC", width=1.2)),
-                                         customdata=np.stack([detailed["amount"], detailed["units"]], axis=-1),
-                                         hovertemplate="%{x|%d/%m/%Y}<br>VL compra: %{y:.4f} €<br>Aportación: %{customdata[0]:.2f} €<br>Participaciones: %{customdata[1]:.5f}<extra></extra>"))
-                st.plotly_chart(plot_style(fig, 410), width="stretch", config={"displayModeBar": False})
-        if detailed.empty:
-            st.info("No hay operaciones para el filtro seleccionado.")
-        else:
-            table = detailed.sort_values("date", ascending=False)[["date", "fund", "amount", "price", "units", "isin"]]
-            table = table.rename(columns={"date": "Fecha", "fund": "Fondo", "amount": "Importe",
-                                          "price": "VL compra", "units": "Participaciones", "isin": "ISIN"})
-            st.dataframe(table, hide_index=True, width="stretch",
-                         column_config={"Fecha": st.column_config.DateColumn(format="DD/MM/YYYY"),
-                                        "Importe": st.column_config.NumberColumn(format="%.2f €"),
-                                        "VL compra": st.column_config.NumberColumn(format="%.4f €"),
-                                        "Participaciones": st.column_config.NumberColumn(format="%.6f")})
-            st.download_button("Exportar operaciones CSV", data=table.to_csv(index=False, sep=";").encode("utf-8-sig"),
-                               file_name=f"aportaciones_{user.lower()}.csv", mime="text/csv")
-
-
-def main():
-    try:
-        catalog = sanitize_catalog(read_sheet("Fondos"))
-        user = sidebar(catalog)
-        transactions = sanitize_transactions(read_sheet(SHEETS[user]), catalog)
-        history = sanitize_history(read_sheet("HistoricoVL"), catalog)
-        dashboard(user, catalog, transactions, history)
-    except (ValueError, KeyError, gspread.exceptions.GSpreadException, RuntimeError) as exc:
-        st.error(f"No es posible cargar el panel: {exc}")
-        st.info("Comprueba las credenciales y las columnas de las hojas de Google Sheets.")
-    except Exception as exc:
-        st.error("Error inesperado al consultar la cartera.")
-        st.exception(exc)
-
-
-if __name__ == "__main__":
-    main()
+st.markdown("<div style='margin-top:42px;padding-top:15px;border-top:1px solid #1d2b30;display:flex;justify-content:space-between;gap:10px;color:#647a75;font:10px DM Mono;letter-spacing:1px'><span>NOVA · WEALTH INTELLIGENCE</span><span>PRIVATE PORTFOLIO VIEW</span></div>",unsafe_allow_html=True)
