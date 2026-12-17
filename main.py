@@ -163,7 +163,9 @@ st.markdown(
         background: linear-gradient(180deg, rgba(14, 23, 31, 0.92) 0%, rgba(10, 17, 24, 0.95) 100%);
         border: 1px solid var(--line);
         border-radius: 18px;
-        padding: 10px 10px 2px;
+        padding: 10px;
+        box-sizing: border-box;
+        overflow: hidden;
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
     }
     [data-testid="stDataFrame"] {
