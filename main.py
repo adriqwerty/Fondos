@@ -294,6 +294,20 @@ st.markdown(
     .nova-mono {
         font-family: 'DM Mono', monospace;
     }
+    .nova-freshness {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 9px;
+        border-radius: 8px;
+        font: 600 10px 'DM Mono', monospace;
+        letter-spacing: .35px;
+        white-space: nowrap;
+    }
+    .nova-freshness.fresh { color: #63e6be; background: rgba(99,230,190,.10); border: 1px solid rgba(99,230,190,.22); }
+    .nova-freshness.warn { color: #f3c969; background: rgba(243,201,105,.10); border: 1px solid rgba(243,201,105,.22); }
+    .nova-freshness.stale { color: #ff7185; background: rgba(255,113,133,.10); border: 1px solid rgba(255,113,133,.22); }
+    .nova-freshness.unknown { color: #aabbb2; background: rgba(170,187,178,.08); border: 1px solid rgba(170,187,178,.18); }
 
     @media (max-width: 900px) {
         .main .block-container { padding: 1rem 0.85rem 2rem; }
@@ -521,7 +535,7 @@ def load_prices():
     df_p = pd.DataFrame(data[1:], columns=data[0])
 
     df_p["vl"] = pd.to_numeric(df_p["vl"].astype(str).str.replace(",", ".").str.strip(), errors="coerce")
-    df_p["date"] = pd.to_datetime(df_p["date"], errors="coerce")
+    df_p["date"] = pd.to_datetime(df_p["date"], dayfirst=True, errors="coerce")
     df_p = df_p.dropna(subset=["date", "vl", "isin"])
     df_p = df_p.sort_values(["isin", "date"])
     latest = df_p.groupby("isin").tail(1)
@@ -562,6 +576,22 @@ last_dates = (
     hist_df.loc[hist_df.groupby("fund")["date"].idxmax()][["fund", "date"]]
     .rename(columns={"date": "last_date"})
 )
+
+# La antigüedad se calcula en días naturales. Se toleran varios días de desfase
+# para fines de semana y publicación diferida de algunos fondos.
+def freshness_info(value, today=None):
+    if pd.isna(value):
+        return pd.Series({"age_days": np.nan, "freshness": "Sin histórico", "freshness_code": "unknown"})
+    date_value = pd.to_datetime(value).normalize()
+    today = pd.Timestamp.today().normalize() if today is None else pd.Timestamp(today).normalize()
+    age = max(0, int((today - date_value).days))
+    if age <= 4:
+        label, code = "Actualizado", "fresh"
+    elif age <= 8:
+        label, code = "Con retraso", "warn"
+    else:
+        label, code = "Desactualizado", "stale"
+    return pd.Series({"age_days": age, "freshness": label, "freshness_code": code})
 
 
 def calc_changes(group):
@@ -629,6 +659,13 @@ final = final.rename(
         "last_date": "Última actualización",
     }
 )
+
+if not final.empty:
+    freshness = final["Última actualización"].apply(freshness_info)
+    final = pd.concat([final.reset_index(drop=True), freshness.reset_index(drop=True)], axis=1)
+    final["Fecha VL"] = pd.to_datetime(final["Última actualización"], errors="coerce").dt.strftime("%d/%m/%Y")
+    final["Fecha VL"] = final["Fecha VL"].fillna("Sin datos")
+    final["Antigüedad"] = final["age_days"].apply(lambda x: f"{int(x)} días" if pd.notna(x) else "—")
 
 dense["date"] = pd.to_datetime(dense["date"])
 portfolio = (
@@ -718,6 +755,16 @@ def color_signed(value):
         return ""
 
 
+def color_freshness(value):
+    colors = {
+        "Actualizado": "color: #63e6be; font-weight: 700",
+        "Con retraso": "color: #f3c969; font-weight: 700",
+        "Desactualizado": "color: #ff7185; font-weight: 700",
+        "Sin histórico": "color: #aabbb2",
+    }
+    return colors.get(str(value), "")
+
+
 # ==========================================================
 # OVERVIEW
 # ==========================================================
@@ -776,6 +823,23 @@ if page == "Overview":
                 </div>
             </div>
             """,
+            unsafe_allow_html=True,
+        )
+
+    if not final.empty:
+        freshness_counts = final["freshness_code"].value_counts()
+        count_fresh = int(freshness_counts.get("fresh", 0))
+        count_warn = int(freshness_counts.get("warn", 0))
+        count_stale = int(freshness_counts.get("stale", 0))
+        count_unknown = int(freshness_counts.get("unknown", 0))
+        st.markdown(
+            "<div style='display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:13px 0 3px'>"
+            "<span class='nova-panel-label' style='margin-right:5px'>CALIDAD DE COTIZACIONES</span>"
+            f"<span class='nova-freshness fresh'>● {count_fresh} ACTUALIZADOS</span>"
+            f"<span class='nova-freshness warn'>● {count_warn} CON RETRASO</span>"
+            f"<span class='nova-freshness stale'>● {count_stale} DESACTUALIZADOS</span>"
+            f"<span class='nova-freshness unknown'>● {count_unknown} SIN HISTÓRICO</span>"
+            "</div>",
             unsafe_allow_html=True,
         )
 
@@ -919,16 +983,21 @@ if page == "Overview":
 elif page == "Portfolio":
     st.markdown(
         "<div class='nova-title'>Portfolio</div>"
-        "<div class='nova-sub'>Cada posición, sus resultados y su peso real dentro de tu patrimonio.</div>",
+        "<div class='nova-sub'>Cada posición, sus resultados, su peso y la fecha real del último valor liquidativo recibido.</div>",
         unsafe_allow_html=True,
     )
     st.markdown("<div style='height:15px'></div>", unsafe_allow_html=True)
 
-    positions = resumen.copy().sort_values("valor_actual", ascending=False)
+    positions = resumen.merge(last_dates, on="fund", how="left").sort_values("valor_actual", ascending=False)
     if not positions.empty:
+        freshness_positions = positions["last_date"].apply(freshness_info)
+        positions = pd.concat([positions.reset_index(drop=True), freshness_positions.reset_index(drop=True)], axis=1)
+        positions["Fecha VL"] = pd.to_datetime(positions["last_date"], errors="coerce").dt.strftime("%d/%m/%Y")
+        positions["Fecha VL"] = positions["Fecha VL"].fillna("Sin datos")
+        positions["Antigüedad"] = positions["age_days"].apply(lambda x: f"{int(x)} días" if pd.notna(x) else "—")
         total_pos = positions["valor_actual"].sum()
         positions["Peso"] = (positions["valor_actual"] / total_pos * 100) if total_pos else 0.0
-        show = positions[["fund", "valor_actual", "invertido", "beneficio", "rentabilidad", "Peso"]].rename(
+        show = positions[["fund", "valor_actual", "invertido", "beneficio", "rentabilidad", "Peso", "Fecha VL", "Antigüedad", "freshness"]].rename(
             columns={
                 "fund": "Fondo",
                 "valor_actual": "Valor actual (€)",
@@ -936,9 +1005,10 @@ elif page == "Portfolio":
                 "beneficio": "Resultado (€)",
                 "rentabilidad": "Rentabilidad (%)",
                 "Peso": "Peso (%)",
+                "freshness": "Estado del VL",
             }
         )
-        styled_show = show.style.map(color_signed, subset=["Resultado (€)", "Rentabilidad (%)"])
+        styled_show = show.style.map(color_signed, subset=["Resultado (€)", "Rentabilidad (%)"]).map(color_freshness, subset=["Estado del VL"])
         st.dataframe(
             styled_show,
             use_container_width=True,
@@ -950,6 +1020,14 @@ elif page == "Portfolio":
                 "Rentabilidad (%)": st.column_config.NumberColumn(format="%.2f %%"),
                 "Peso (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f %%"),
             },
+        )
+        st.markdown(
+            "<div class='nova-caption' style='margin-top:8px'>"
+            "Estado del VL: <span style='color:#63e6be'>verde · hasta 4 días</span> &nbsp; "
+            "<span style='color:#f3c969'>ámbar · 5–8 días</span> &nbsp; "
+            "<span style='color:#ff7185'>rojo · más de 8 días</span>. "
+            "Antigüedad calculada en días naturales desde HistoricoVL.</div>",
+            unsafe_allow_html=True,
         )
 
         st.markdown(
@@ -972,6 +1050,20 @@ elif page == "Portfolio":
                     f"<div class='nova-panel'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value {cls}'>{v:,.2f} {suf}</div></div>",
                     unsafe_allow_html=True,
                 )
+
+        selected_date = row.get("last_date", pd.NaT)
+        selected_fresh = freshness_info(selected_date)
+        selected_date_text = pd.to_datetime(selected_date).strftime("%d/%m/%Y") if pd.notna(selected_date) else "Sin histórico"
+        selected_age = f"Hace {int(selected_fresh['age_days'])} días" if pd.notna(selected_fresh["age_days"]) else "No hay cotizaciones guardadas"
+        selected_code = selected_fresh["freshness_code"]
+        selected_color = {"fresh": "#63e6be", "warn": "#f3c969", "stale": "#ff7185", "unknown": "#aabbb2"}[selected_code]
+        st.markdown(
+            f"<div class='nova-panel' style='margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap'>"
+            f"<div><div class='nova-panel-label'>ÚLTIMO VALOR LIQUIDATIVO REGISTRADO</div><div style='font-size:20px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_date_text}</div>"
+            f"<div class='nova-panel-foot'>{selected_age}</div></div>"
+            f"<span class='nova-freshness {selected_code}' style='color:{selected_color}'>{selected_fresh['freshness'].upper()}</span></div>",
+            unsafe_allow_html=True,
+        )
 
         hist_one = hist_df[hist_df["fund"] == selected].sort_values("date")
         if not hist_one.empty:
@@ -1128,9 +1220,10 @@ elif page == "Intelligence":
         "<div class='nova-caption'>Variación del último valor liquidativo disponible frente a referencias anteriores.</div>",
         unsafe_allow_html=True,
     )
-    pulse = final[["Fondo", "1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"]].copy()
+    pulse = final[["Fondo", "Fecha VL", "Antigüedad", "freshness", "1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"]].copy()
+    pulse = pulse.rename(columns={"freshness": "Estado del VL"})
     pct_cols = ["1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"]
-    pulse_style = pulse.style.map(color_signed, subset=pct_cols)
+    pulse_style = pulse.style.map(color_signed, subset=pct_cols).map(color_freshness, subset=["Estado del VL"])
     st.dataframe(
         pulse_style,
         use_container_width=True,
