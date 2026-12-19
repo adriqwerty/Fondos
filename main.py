@@ -51,7 +51,8 @@ st.markdown(
         padding: 1.6rem 3rem 3.5rem;
     }
 
-    [data-testid="stPlotlyChart"] { width: 100%; max-width: 100%; }
+    [data-testid="stPlotlyChart"] { width: 100%; max-width: 100%; overflow: hidden !important; }
+    [data-testid="stPlotlyChart"] iframe { display: block; max-width: 100%; }
 
     [data-testid="stHeader"] {
         background: rgba(7, 11, 16, 0.85);
@@ -1085,10 +1086,19 @@ elif page == "Intelligence":
                 font=dict(family="Manrope", color="#edf5f2"),
                 coloraxis_colorbar=dict(title="Rentabilidad", ticksuffix="%"),
             )
+            # Treemap: fija también la altura del componente Streamlit (no solo
+            # la del layout Plotly) y evita que la rueda del ratón haga zoom.
             st.plotly_chart(
                 fig_tree,
                 use_container_width=True,
-                config={"displayModeBar": False, "responsive": True},
+                height=330,
+                config={
+                    "displayModeBar": False,
+                    "responsive": True,
+                    "scrollZoom": False,
+                    "doubleClick": False,
+                },
+                key="nova_concentration_treemap",
             )
 
     if not portfolio.empty:
