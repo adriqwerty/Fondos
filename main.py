@@ -1080,9 +1080,9 @@ elif page == "Intelligence":
                 template="plotly_dark",
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                height=330,
+                height=370,
                 autosize=True,
-                margin=dict(l=5, r=5, t=5, b=5),
+                margin=dict(l=8, r=28, t=12, b=12),
                 font=dict(family="Manrope", color="#edf5f2"),
                 coloraxis_colorbar=dict(title="Rentabilidad", ticksuffix="%"),
             )
@@ -1091,7 +1091,7 @@ elif page == "Intelligence":
             st.plotly_chart(
                 fig_tree,
                 use_container_width=True,
-                height=330,
+                height=370,
                 config={
                     "displayModeBar": False,
                     "responsive": True,
