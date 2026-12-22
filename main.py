@@ -832,8 +832,6 @@ if page == "Overview":
                 name="Patrimonio",
                 mode="lines",
                 line=dict(color=("#63e6be" if total_profit >= 0 else "#ff7185"), width=3),
-                fill="tozeroy",
-                fillcolor=("rgba(99,230,190,.09)" if total_profit >= 0 else "rgba(255,113,133,.09)"),
                 hovertemplate="%{x|%d %b %Y}<br><b>%{y:,.2f} €</b><extra></extra>",
             )
         )
@@ -847,6 +845,11 @@ if page == "Overview":
                 hovertemplate="%{x|%d %b %Y}<br>%{y:,.2f} €<extra></extra>",
             )
         )
+        
+        y_min = float(chart_data[["value", "invested"]].min().min())
+        y_max = float(chart_data[["value", "invested"]].max().max())
+        pad = (y_max - y_min) * 0.08 if y_max != y_min else y_max * 0.05
+
         fig.update_layout(
             template="plotly_dark",
             paper_bgcolor="rgba(0,0,0,0)",
@@ -857,7 +860,14 @@ if page == "Overview":
             font=dict(family="Manrope", color="#91a5a0"),
             legend=dict(orientation="h", y=1.12, x=0),
             xaxis=dict(showgrid=False),
-            yaxis=dict(showgrid=True, gridcolor="#203038", tickprefix="€ ", tickformat=",.0f"),
+            yaxis=dict(
+                showgrid=True,
+                gridcolor="#203038",
+                tickprefix="€ ",
+                tickformat=",.0f",
+                range=[y_min - pad, y_max + pad],
+                autorange=False
+            ),
         )
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     else:
