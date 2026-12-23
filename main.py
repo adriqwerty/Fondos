@@ -8,10 +8,10 @@ import datetime
 import numpy as np
 
 # ==========================================================
-# 🌌 NOVA · WEALTH INTELLIGENCE (UI REFINADA)
+# 🌌 NOVA · WEALTH INTELLIGENCE 2.1
 # ==========================================================
 st.set_page_config(
-    page_title="NOVA 2· Wealth Intelligence",
+    page_title="NOVA · Wealth Intelligence",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -408,6 +408,27 @@ st.markdown(
         div[role="radiogroup"] { width: 100%; overflow-x: auto; }
         div[role="radiogroup"] label { padding: 7px 10px; }
     }
+
+    /* NOVA 2.1 · estructura de plataforma */
+    .main .block-container { max-width: 1540px; padding: 1.4rem 2.6rem 3rem; }
+    .nova-topline { display:flex; justify-content:space-between; align-items:center; padding:2px 0 22px; border-bottom:1px solid #253247; margin-bottom:26px; }
+    .nova-topline .nova-eyebrow { margin:0; color:#9bb4c5; font-size:10px; letter-spacing:2.5px; }
+    .nova-live { color:#71869b; font:10px 'DM Mono',monospace; letter-spacing:1.2px; }
+    .nova-live i { display:inline-block; width:6px; height:6px; border-radius:50%; background:#55c6a9; margin-right:7px; box-shadow:0 0 10px #55c6a9; }
+    .sidebar-kicker { color:#71869b; font:10px 'DM Mono',monospace; letter-spacing:1.8px; margin:18px 0 7px; }
+    [data-testid='stSidebar'] [data-testid='stRadio'] > div { gap:5px; }
+    [data-testid='stSidebar'] div[role='radiogroup'] { display:flex; flex-direction:column; width:100%; background:transparent; border:0; padding:0; gap:4px; }
+    [data-testid='stSidebar'] div[role='radiogroup'] label { width:100%; padding:11px 13px; border-radius:9px; border:1px solid transparent; color:#93a4b9 !important; }
+    [data-testid='stSidebar'] div[role='radiogroup'] label:has(input:checked) { background:#192b3a; border-color:#314b5d; color:#e8f1f8 !important; }
+    [data-testid='stSidebar'] div[role='radiogroup'] label:has(input:checked) p { color:#e8f1f8 !important; font-weight:700; }
+    [data-testid='stSidebar'] div[role='radiogroup'] label p { font-size:13px; }
+    .nova-title { font-size:clamp(27px,2.7vw,37px); letter-spacing:-.045em; }
+    .nova-kpi { min-height:112px; padding:15px 16px; }
+    .nova-kpi .nova-panel-value { font-size:clamp(17px,1.5vw,22px); margin:7px 0 3px; }
+    .nova-section { border-top:1px solid #253247; padding-top:21px; margin-top:32px; }
+    [data-testid='stPlotlyChart'] { background:#0e1827; border:1px solid #26364b; border-radius:12px; box-shadow:none; padding:5px 5px 0; }
+    [data-testid='stDataFrame'] { border:1px solid #26364b; border-radius:11px; box-shadow:none; }
+    @media(max-width:900px) { .main .block-container { padding:1rem .9rem 2rem; } .nova-topline { margin-bottom:18px; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -474,6 +495,14 @@ with st.sidebar:
     )
     usuario = st.selectbox("Elige cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed")
 
+    st.markdown("<div class='sidebar-kicker'>WORKSPACE</div>", unsafe_allow_html=True)
+    page = st.radio(
+        "Navegación",
+        ["Overview", "Portfolio", "Intelligence", "Activity"],
+        format_func=lambda x: {"Overview": "◈   Resumen", "Portfolio": "▦   Cartera", "Intelligence": "⌁   Inteligencia", "Activity": "⇄   Actividad"}[x],
+        label_visibility="collapsed",
+        key="nova_navigation",
+    )
     st.markdown("<hr>", unsafe_allow_html=True)
     st.markdown(
         "<h2 style='font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 6px;'>📥 Importar Órdenes CSV</h2>",
@@ -801,20 +830,13 @@ if not portfolio.empty:
 
 
 # ==========================================================
-# NAVEGACIÓN PRINCIPAL NOVA
+# NAVEGACIÓN PRINCIPAL NOVA · SIDEBAR
 # ==========================================================
+page = st.session_state.get("nova_navigation", "Overview")
 st.markdown(
-    "<div class='nova-eyebrow'>NOVA <span style='color:#526b5b'>/</span> PRIVATE WEALTH PLATFORM</div>",
+    "<div class='nova-topline'><span class='nova-eyebrow'>NOVA / PRIVATE WEALTH</span><span class='nova-live'><i></i> PORTFOLIO MONITOR</span></div>",
     unsafe_allow_html=True,
 )
-nav = st.radio(
-    "Sección",
-    ["◈  Overview", "▦  Portfolio", "⌁  Intelligence", "⇄  Activity"],
-    horizontal=True,
-    label_visibility="collapsed",
-    key="nova_navigation",
-)
-page = nav.split("  ", 1)[1]
 
 total_value = float(last["value"]) if len(portfolio) else 0.0
 total_invested = float(last["invested"]) if len(portfolio) else 0.0
@@ -848,8 +870,8 @@ def color_signed(value):
 # ==========================================================
 if page == "Overview":
     st.markdown(
-        "<div class='nova-title'>Tu patrimonio,<br>en perspectiva.</div>"
-        "<div class='nova-sub'>Una lectura clara de lo que tienes, cómo evoluciona y qué está impulsando tus resultados.</div>",
+        "<div class='nova-title'>Resumen patrimonial</div>"
+        "<div class='nova-sub'>Visión consolidada de tu patrimonio, rendimiento y distribución de activos.</div>",
         unsafe_allow_html=True,
     )
     st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
@@ -905,8 +927,23 @@ if page == "Overview":
         )
 
 
+    # Indicadores clave en una banda compacta, separados del gráfico principal.
+    k1, k2, k3, k4 = st.columns(4, gap="small")
+    kpis = [
+        ("PATRIMONIO", value_fmt, "Valor de mercado"),
+        ("CAPITAL APORTADO", f"{total_invested:,.2f} €", "Inversión acumulada"),
+        ("RESULTADO", profit_fmt, f"{return_fmt} de rentabilidad"),
+        ("POSICIONES", str(len(resumen)), "Fondos en cartera"),
+    ]
+    for col, (lab, val, foot) in zip([k1, k2, k3, k4], kpis):
+        with col:
+            st.markdown(
+                f"<div class='nova-panel nova-kpi'><div class='nova-panel-label'>{lab}</div><div class='nova-panel-value'>{val}</div><div class='nova-panel-foot'>{foot}</div></div>",
+                unsafe_allow_html=True,
+            )
+
     st.markdown(
-        "<div class='nova-section'>Trayectoria del patrimonio</div>"
+        "<div class='nova-section'>Evolución del patrimonio</div>"
         "<div class='nova-caption'>Valor de mercado frente a las aportaciones acumuladas</div>",
         unsafe_allow_html=True,
     )
@@ -976,21 +1013,6 @@ if page == "Overview":
         )
     else:
         st.info("Todavía no hay histórico suficiente para mostrar la evolución.")
-
-    c1, c2, c3 = st.columns(3)
-    for col, (label, val, foot, cls) in zip(
-        [c1, c2, c3],
-        [
-            ("RENTABILIDAD TOTAL", return_fmt, "Sobre el capital aportado", "positive" if total_return > 0 else "negative" if total_return < 0 else ""),
-            ("RESULTADO ACUMULADO", profit_fmt, "Beneficio o pérdida latente", "positive" if total_profit > 0 else "negative" if total_profit < 0 else ""),
-            ("FONDOS EN CARTERA", str(len(resumen)), "Posiciones con movimientos registrados", ""),
-        ],
-    ):
-        with col:
-            st.markdown(
-                f"<div class='nova-panel'><div class='nova-panel-label'>{label}</div><div class='nova-panel-value {cls}'>{val}</div><div class='nova-panel-foot'>{foot}</div></div>",
-                unsafe_allow_html=True,
-            )
 
     st.markdown(
         "<div class='nova-section'>Mapa de posiciones</div>"
