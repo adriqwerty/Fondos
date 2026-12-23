@@ -27,7 +27,7 @@ st.markdown(
     html, body, .stApp, button, input { font-family:'Figtree', sans-serif; font-variant-numeric:tabular-nums; }
     .stApp { background:#0e1626; color:var(--ink); }
     [data-testid="stHeader"] { background:transparent; }
-    .block-container { max-width:1360px; padding:2.2rem 2.4rem 3rem; }
+    .block-container, [data-testid="stMainBlockContainer"] { max-width:100% !important; padding:2.2rem 1.4rem 2rem !important; }
     [data-testid="stSidebar"] { background:#121c2e; border-right:1px solid var(--line); }
     .brand { font-size:26px; font-weight:800; letter-spacing:-.04em; color:var(--ink); }
     .brand span { display:block; font-size:13px; font-weight:500; letter-spacing:0; color:var(--muted); }
@@ -63,7 +63,7 @@ st.markdown(
     .stButton > button[kind="primary"] { background:#3d66d6; border-color:#5b82ee; }
     [data-baseweb="select"] > div, [data-testid="stFileUploader"] section, [data-testid="stExpander"] details { background:#1b2940; color:var(--ink); }
     [data-baseweb="select"] div, [data-baseweb="select"] svg, [data-testid="stExpander"] summary, [data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span { color:var(--ink); fill:var(--ink); }
-    @media(max-width:900px) { .block-container { padding:1.2rem .9rem 2rem; } .summary { padding:22px; } }
+    @media(max-width:900px) { .block-container, [data-testid="stMainBlockContainer"] { padding:1.2rem .7rem 2rem !important; } .summary { padding:22px; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -778,11 +778,17 @@ elif page == "Análisis":
         left, right = st.columns(2, gap="medium")
         with left, st.container(border=True):
             card_title("Rentabilidad por mes")
+            years = sorted(monthly["year"].unique().astype(int), reverse=True)
+            year = st.selectbox("Año", years, key="nova_year")
+            months = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
+            sel = monthly[monthly["year"] == year]
             fig = go.Figure(go.Bar(
-                x=monthly["date"], y=monthly["pct"], customdata=monthly["eur"],
-                marker_color=[UP if v >= 0 else DOWN for v in monthly["pct"]],
-                hovertemplate="%{x|%m/%Y}: %{y:+.2f}% (%{customdata:+,.2f} €)<extra></extra>",
+                x=[months[int(m) - 1] for m in sel["month"]], y=sel["pct"].round(2),
+                customdata=[[pct(p), eur(e, True)] for p, e in zip(sel["pct"], sel["eur"])],
+                marker_color=[UP if v >= 0 else DOWN for v in sel["pct"]],
+                hovertemplate="<b>%{x}</b><br>%{customdata[0]}<br>%{customdata[1]}<extra></extra>",
             ))
+            fig.update_xaxes(type="category", categoryorder="array", categoryarray=months, range=[-0.5, 11.5])
             fig.update_yaxes(ticksuffix="%")
             plot(fig, 340, "monthly")
         with right, st.container(border=True):
@@ -791,7 +797,7 @@ elif page == "Análisis":
                              color_continuous_scale=["#a8404d", "#34425c", "#23825f"], color_continuous_midpoint=0)
             fig.update_traces(hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<extra></extra>")
             fig.update_layout(coloraxis_showscale=False)
-            plot(fig, 340, "treemap")
+            plot(fig, 420, "treemap")
 
         with st.container(border=True):
             card_title("Calendario de rentabilidad")
