@@ -853,7 +853,9 @@ elif page == "Análisis":
 # ==========================================================
 else:
     header("Movimientos", "Historial de tus aportaciones")
-    
+    fund_filter = st.selectbox("Fondo", ["Todos"] + sorted(df["fund"].dropna().unique()), key="nova_activity_filter")
+    tx = df if fund_filter == "Todos" else df[df["fund"] == fund_filter]
+    tx = tx.sort_values("date", ascending=False)
     if tx.empty:
         st.info("No hay aportaciones registradas en esta cartera.")
     else:
