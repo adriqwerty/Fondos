@@ -63,11 +63,6 @@ st.markdown(
     .stButton > button[kind="primary"] { background:#3d66d6; border-color:#5b82ee; }
     [data-baseweb="select"] > div, [data-testid="stFileUploader"] section, [data-testid="stExpander"] details { background:#1b2940; color:var(--ink); }
     [data-baseweb="select"] div, [data-baseweb="select"] svg, [data-testid="stExpander"] summary, [data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span { color:var(--ink); fill:var(--ink); }
-    .full { overflow-x:auto; }
-    .full table { width:100%; border-collapse:collapse; font-size:13px; color:var(--ink); }
-    .full th { color:var(--muted); font-weight:600; text-align:right; padding:8px 8px; border:0; border-bottom:1px solid var(--line); }
-    .full td { text-align:right; padding:11px 8px; white-space:nowrap; border:0; border-bottom:1px solid var(--line); }
-    .full th:first-child, .full td:first-child { text-align:left; white-space:normal; }
     @media(max-width:900px) { .block-container { padding:1.2rem .9rem 2rem; } .summary { padding:22px; } }
     </style>
     """,
@@ -549,11 +544,83 @@ def fund_ring(data):
     components.html(RING_HTML.replace("__DATA__", payload), height=height, scrolling=True)
 
 
-def full_table(data, formats, signed):
-    """Tabla HTML que se muestra entera, sin desplazamiento interno."""
-    data = data.assign(Fondo=data["Fondo"].map(lambda x: escape(str(x))))
-    styled = data.style.format(formats, na_rep="—").map(color_signed, subset=signed).hide(axis="index")
-    st.html(f"<div class='full'>{styled.to_html()}</div>")
+TABLE_HTML = """
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Figtree,sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}
+.card{box-sizing:border-box;padding:20px;border-radius:20px;border:1px solid #2c3a52;background:#141f33}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-bottom:14px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0e1626}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.tabs button{padding:8px 16px;border-radius:9px;font-size:13px;color:#a9b6ca}
+.tabs button.on{background:#3d66d6;color:#fff;font-weight:700}
+input{font:inherit;font-size:13px;color:#f1f5fb;background:#0e1626;border:1px solid #2c3a52;border-radius:10px;padding:9px 14px;width:220px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
+th{text-align:right;padding:0 12px 4px;font-weight:500}th button{font-size:12px;color:#8fa0ba;padding:0}
+th.on button{color:#fff;font-weight:700}
+td{text-align:right;padding:0 12px;height:54px;background:#1a2740;white-space:nowrap}
+tbody tr:hover td{background:#223354}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td:first-child{border-radius:12px 0 0 12px;font-weight:700;border-left:4px solid var(--c);min-width:170px}
+td:last-child{border-radius:0 12px 12px 0}
+.pill{display:inline-block;padding:4px 10px;border-radius:20px;font-weight:700;font-size:13px;background:#ffffff10}
+.up{color:#52d6a0}.down{color:#ff8793}.pill.up{background:#52d6a01f}.pill.down{background:#ff87931f}
+.track{display:inline-block;width:70px;height:6px;border-radius:6px;background:#0e1626;margin-right:8px;vertical-align:middle}
+.track i{display:block;height:6px;border-radius:6px;background:var(--c)}
+small{display:block;color:#8fa0ba;font-size:11px}
+</style>
+<div class="card"><div class="bar"><div class="tabs"></div><input type="search" placeholder="Buscar fondo" aria-label="Buscar fondo"></div>
+<div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div></div>
+<script>
+const D=__DATA__, q=s=>document.querySelector(s);
+const VIEWS={"Rendimiento":[["fund","Fondo"],["invested","Aportado"],["value","Valor actual"],["profit","Resultado"],["ret","Rentabilidad"],["weight","Peso"]],
+"Cotización":[["fund","Fondo"],["buy","VL medio compra"],["vl","VL actual"],["d1","1 día"],["d7","7 días"],["m1","1 mes"],["date","Último VL"]]};
+let view="Rendimiento", key="value", dir=-1;
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+function cell(r,k){
+  const td=el("td"), [raw,text]=r[k], tone=raw>0?"up":raw<0?"down":"";
+  if(["ret","d1","d7","m1"].includes(k)) td.append(el("span",text,"pill "+tone));
+  else if(k==="weight"){const t=el("span",null,"track"),i=el("i");i.style.width=(raw||0)+"%";t.append(i);td.append(t,text)}
+  else if(k==="date") td.append(text,el("small",r.age));
+  else {td.textContent=text;if(k==="profit")td.className=tone}
+  return td;
+}
+function draw(){
+  const cols=VIEWS[view], find=q("input").value.toLowerCase(), head=q("thead tr"), body=q("tbody");
+  q(".tabs").replaceChildren(...Object.keys(VIEWS).map(v=>{const b=el("button",v,v===view?"on":"");b.onclick=()=>{view=v;key="value";if(v!=="Rendimiento")key="fund",dir=1;else dir=-1;draw()};return b}));
+  head.replaceChildren(...cols.map(([k,name])=>{const th=el("th",null,k===key?"on":""),b=el("button",name+(k===key?(dir>0?" ▲":" ▼"):" ↕"));
+    b.onclick=()=>{dir=k===key?-dir:(k==="fund"?1:-1);key=k;draw()};th.append(b);return th}));
+  const rows=D.filter(r=>r.fund[1].toLowerCase().includes(find)).sort((a,b)=>{
+    const x=a[key][0], y=b[key][0];
+    if(x==null) return 1; if(y==null) return -1;
+    return dir*(typeof x==="string"?x.localeCompare(y):x-y)});
+  body.replaceChildren(...rows.map(r=>{const tr=el("tr");tr.style.setProperty("--c",r.color);tr.append(...cols.map(([k])=>cell(r,k)));return tr}));
+}
+q("input").oninput=draw; draw();
+</script>
+"""
+
+
+def positions_table(pos):
+    def pair(v, fmt):
+        return [None, "—"] if pd.isna(v) else [float(v), fmt(v)]
+
+    vl = lambda v: eur(v, dec=3)
+    rows = []
+    for i, (_, r) in enumerate(pos.iterrows()):
+        date = r["last_date"]
+        rows.append({
+            "fund": [str(r["fund"]), str(r["fund"])], "color": PALETTE[i % len(PALETTE)],
+            "invested": pair(r["invertido"], eur), "value": pair(r["valor_actual"], eur),
+            "profit": pair(r["beneficio"], lambda v: eur(v, True)), "ret": pair(r["rentabilidad"], pct),
+            "weight": pair(r["peso"], lambda v: f"{v:.1f}%".replace(".", ",")),
+            "buy": pair(r["medio"], vl), "vl": pair(r["Precio VL"], vl),
+            "d1": pair(r["1 día (%)"], pct), "d7": pair(r["7 días (%)"], pct), "m1": pair(r["1 mes (%)"], pct),
+            "date": [None, "—"] if pd.isna(date) else [date.timestamp(), date.strftime("%d/%m/%Y")],
+            "age": "" if pd.isna(r["Días actualización"]) else f"hace {r['Días actualización']}",
+        })
+    payload = json.dumps(rows).replace("<", "\\u003c")
+    components.html(TABLE_HTML.replace("__DATA__", payload), height=150 + len(rows) * 74, scrolling=True)
 
 
 def header(title, sub):
@@ -666,18 +733,7 @@ elif page == "Cartera":
         extra = final.set_index("Fondo")
         for c in moves + ["Días actualización"]:
             pos[c] = pos["fund"].map(extra[c])
-        show = pos[["fund", "medio", "Precio VL", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso", "fecha", "Días actualización", *moves]]
-        show.columns = ["Fondo", "VL medio compra", "VL actual", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso", "Fecha último VL", "Días sin actualizar", *moves]
-        with st.container(border=True):
-            card_title("Posiciones")
-            full_table(show[["Fondo", "Aportado", "Valor", "Resultado", "Rentabilidad", "Peso"]],
-                       {"Aportado": eur, "Valor": eur, "Resultado": lambda v: eur(v, True),
-                        "Rentabilidad": pct, "Peso": "{:.1f}%"}, ["Resultado", "Rentabilidad"])
-        with st.container(border=True):
-            card_title("Valor liquidativo y evolución")
-            full_table(show[["Fondo", "VL medio compra", "VL actual", "Fecha último VL", "Días sin actualizar", *moves]],
-                       {"VL medio compra": lambda v: eur(v, dec=3), "VL actual": lambda v: eur(v, dec=3),
-                        **{c: pct for c in moves}}, moves)
+        positions_table(pos)
 
         with st.container(border=True):
             selected = st.selectbox("Ver detalle de un fondo", pos["fund"].tolist(), key="nova_fund")
