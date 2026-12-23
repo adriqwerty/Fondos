@@ -21,23 +21,23 @@ st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
-    :root { --ink:#14213d; --muted:#667089; --line:#e3e7ee; --accent:#2447c6; --up:#0f7b55; --down:#b93a48; }
+    :root { --ink:#f1f5fb; --muted:#a9b6ca; --line:#2c3a52; --accent:#7aa2ff; --up:#52d6a0; --down:#ff8793; --card:#172236; }
     html, body, .stApp, button, input { font-family:'Figtree', sans-serif; font-variant-numeric:tabular-nums; }
-    .stApp { background:#f3f5f8; color:var(--ink); }
+    .stApp { background:#0e1626; color:var(--ink); }
     [data-testid="stHeader"] { background:transparent; }
     .block-container { max-width:1360px; padding:2.2rem 2.4rem 3rem; }
-    [data-testid="stSidebar"] { background:#fff; border-right:1px solid var(--line); }
+    [data-testid="stSidebar"] { background:#121c2e; border-right:1px solid var(--line); }
     .brand { font-size:26px; font-weight:800; letter-spacing:-.04em; color:var(--ink); }
     .brand span { display:block; font-size:13px; font-weight:500; letter-spacing:0; color:var(--muted); }
     [data-testid="stSidebar"] div[role="radiogroup"] { gap:4px; width:100%; }
     [data-testid="stSidebar"] div[role="radiogroup"] label { width:100%; padding:10px 12px; border-radius:10px; margin:0; }
     [data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child { display:none; }
-    [data-testid="stSidebar"] div[role="radiogroup"] label:hover { background:#f3f5f8; }
-    [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background:#e9eefc; }
+    [data-testid="stSidebar"] div[role="radiogroup"] label:hover { background:#1b2940; }
+    [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background:#24375c; }
     [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p { color:var(--accent); font-weight:700; }
     h1.title { font-size:32px; font-weight:800; letter-spacing:-.035em; margin:0; padding:0; color:var(--ink); }
     .sub { color:var(--muted); font-size:14px; margin:4px 0 20px; }
-    .summary { background:var(--ink); color:#fff; border-radius:18px; padding:28px 32px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:6px; }
+    .summary { background:linear-gradient(120deg,#243d73,#1a2947); border:1px solid #3a548c; color:#fff; border-radius:18px; padding:28px 32px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:6px; }
     .summary .big { font-size:clamp(38px,5vw,56px); font-weight:800; letter-spacing:-.04em; line-height:1.1; }
     .summary small { display:block; color:#aeb8d0; font-size:13px; margin-bottom:4px; }
     .facts { display:flex; flex-wrap:wrap; gap:36px; }
@@ -46,15 +46,21 @@ st.markdown(
     .summary .up { color:#6fdcae; } .summary .down { color:#ff9ba6; }
     .up { color:var(--up); } .down { color:var(--down); }
     .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:4px 0 8px; }
-    .stat { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+    .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
     .stat small { display:block; color:var(--muted); font-size:13px; }
     .stat b { font-size:22px; letter-spacing:-.02em; }
-    [data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border-radius:16px; }
+    [data-testid="stVerticalBlockBorderWrapper"] { background:var(--card); border-radius:16px; }
     .card-title { font-size:17px; font-weight:700; margin-bottom:4px; }
     .row { padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
     .row:last-child { border:0; }
     .row div { display:flex; justify-content:space-between; gap:12px; }
     .row i { display:block; height:5px; border-radius:5px; background:var(--accent); margin-top:7px; }
+    .stApp p, .stApp label { color:var(--ink); }
+    .stButton > button, [data-testid="stFileUploader"] button { background:#24375c; border:1px solid #4a639b; }
+    .stButton > button p, [data-testid="stFileUploader"] button { color:#fff; }
+    .stButton > button[kind="primary"] { background:#3d66d6; border-color:#5b82ee; }
+    [data-baseweb="select"] > div, [data-testid="stFileUploader"] section, [data-testid="stExpander"] details { background:#1b2940; color:var(--ink); }
+    [data-baseweb="select"] div, [data-baseweb="select"] svg, [data-testid="stExpander"] summary, [data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span { color:var(--ink); fill:var(--ink); }
     @media(max-width:900px) { .block-container { padding:1.2rem .9rem 2rem; } .summary { padding:22px; } }
     </style>
     """,
@@ -108,6 +114,12 @@ with st.sidebar:
     usuario = st.selectbox("Cartera", list(SHEETS_MAP), key="nova_portfolio_context")
     page = st.radio("Sección", ["Resumen", "Cartera", "Análisis", "Movimientos"], key="nova_page")
     st.divider()
+    if st.button("🔄 Actualizar cotizaciones", use_container_width=True, type="primary"):
+        with st.spinner("Conectando con mercados..."):
+            actualizar_valores()
+        st.success("Datos actualizados")
+        st.cache_data.clear()
+        st.rerun()
 
     with st.expander("Importar órdenes (CSV)"):
         archivo_csv = st.file_uploader("Subir CSV", type=["csv"], label_visibility="collapsed", key="uploader_csv")
@@ -205,13 +217,6 @@ with st.sidebar:
 
             except Exception as e:
                 st.error(f"Error al analizar el archivo temporal: {str(e)}")
-
-    if st.button("🔄 Actualizar Cotizaciones", use_container_width=True):
-            with st.spinner("Conectando con mercados..."):
-                actualizar_valores()
-            st.success("Datos actualizados")
-            st.cache_data.clear()
-            st.rerun()
 
 
 cfg = SHEETS_MAP[usuario]
@@ -432,7 +437,7 @@ if not portfolio.empty:
 # ==========================================================
 # UTILIDADES DE PRESENTACIÓN
 # ==========================================================
-UP, DOWN, ACCENT, MUTED, GRID = "#0f7b55", "#b93a48", "#2447c6", "#8a93a8", "#e9ecf2"
+UP, DOWN, ACCENT, MUTED, GRID = "#52d6a0", "#ff8793", "#7aa2ff", "#8fa0ba", "#2c3a52"
 PALETTE = ["#2447c6", "#14213d", "#4f8fd9", "#2a9d8f", "#8c6bc8", "#d18b2f", "#a3adc2"]
 CONFIG = {"displayModeBar": False, "responsive": True, "scrollZoom": False}
 
@@ -477,7 +482,7 @@ def plot(fig, height=340, key=None):
     fig.update_layout(
         height=height, margin=dict(l=8, r=8, t=12, b=8), separators=",.",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Figtree", color="#667089"),
+        font=dict(family="Figtree", color="#c3cde0"),
         legend=dict(orientation="h", y=1.1, x=0),
     )
     fig.update_xaxes(showgrid=False)
@@ -519,16 +524,21 @@ if page == "Resumen":
         unsafe_allow_html=True,
     )
 
+    stats([("Patrimonio", eur(total_value), ""), ("Capital aportado", eur(total_invested), ""),
+           ("Rentabilidad", pct(total_return), tone(total_return)), ("Posiciones", len(resumen), "")])
+
     main_col, side_col = st.columns([2.1, 1], gap="medium")
     with main_col, st.container(border=True):
         card_title("Evolución")
-        periods = {"3M": 3, "6M": 6, "1A": 12, "Todo": None}
-        period = st.radio("Periodo", list(periods), index=3, horizontal=True, label_visibility="collapsed")
+        periods = {"90 días": 3, "6 meses": 6, "12 meses": 12, "Año actual": "ytd", "Todo": None}
+        period = st.radio("Periodo", list(periods), index=4, horizontal=True, label_visibility="collapsed")
         if portfolio.empty:
             st.info("Aún no hay histórico. Importa órdenes o actualiza las cotizaciones.")
         else:
             data = portfolio
-            if periods[period]:
+            if periods[period] == "ytd":
+                data = data[data["date"].dt.year == data["date"].max().year]
+            elif periods[period]:
                 data = data[data["date"] >= data["date"].max() - pd.DateOffset(months=periods[period])]
             fig = go.Figure()
             fig.add_scatter(x=data["date"], y=data["value"], name="Valor", line=dict(color=ACCENT, width=2.8))
@@ -543,6 +553,7 @@ if page == "Resumen":
         for _, r in mix.iterrows():
             w = r["valor_actual"] / mix["valor_actual"].sum() * 100
             rows += (f"<div class='row'><div><span>{escape(str(r['fund']))}</span><b>{w:.1f}%</b></div>"
+                     f"<div><span>{eur(r['valor_actual'])}</span></div>"
                      f"<i style='width:{w:.1f}%'></i></div>")
         with st.container(height=405, border=False):
             st.markdown(rows or "Sin posiciones todavía.", unsafe_allow_html=True)
@@ -551,7 +562,7 @@ if page == "Resumen":
         with st.container(border=True):
             card_title("Cómo se mueven tus fondos")
             cols = ["1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"]
-            table(final[["Fondo", *cols, "Fecha VL"]], {c: pct for c in cols}, cols)
+            table(final[["Fondo", "Fecha VL", "Días actualización", *cols]], {c: pct for c in cols}, cols)
 
 # ==========================================================
 # CARTERA
@@ -565,9 +576,10 @@ elif page == "Cartera":
     else:
         pos["medio"] = pos["invertido"] / pos["fund"].map(units).replace(0, np.nan)
         pos["peso"] = pos["valor_actual"] / pos["valor_actual"].sum() * 100
-        show = pos[["fund", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso"]]
-        show.columns = ["Fondo", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso"]
-        table(show, {"Valor": eur, "Aportado": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
+        pos["fecha"] = pos["last_date"].dt.strftime("%d/%m/%Y")
+        show = pos[["fund", "medio", "Precio VL", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso", "fecha"]]
+        show.columns = ["Fondo", "VL medio compra", "VL actual", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso", "Fecha último VL"]
+        table(show, {"VL medio compra": lambda v: eur(v, dec=3), "VL actual": lambda v: eur(v, dec=3), "Valor": eur, "Aportado": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
                      "Peso": "{:.1f}%"}, ["Resultado", "Rentabilidad"])
 
         with st.container(border=True):
@@ -575,7 +587,10 @@ elif page == "Cartera":
             row = pos[pos["fund"] == selected].iloc[0]
             when = row["last_date"].strftime("%d/%m/%Y") if pd.notna(row["last_date"]) else "—"
             stats([
+                ("Valor actual", eur(row["valor_actual"]), ""),
+                ("Capital aportado", eur(row["invertido"]), ""),
                 ("Resultado", eur(row["beneficio"], True), tone(row["beneficio"])),
+                ("Rentabilidad", pct(row["rentabilidad"]), tone(row["rentabilidad"])),
                 ("Precio medio de compra", eur(row["medio"], dec=3), ""),
                 ("Valor liquidativo actual", eur(row["Precio VL"], dec=3), ""),
                 ("Fecha del último valor", when, ""),
@@ -585,7 +600,7 @@ elif page == "Cartera":
             fig = go.Figure()
             fig.add_scatter(x=hist_one["date"], y=hist_one["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
             fig.add_scatter(x=buys["date"], y=buys["price"], name="Tus compras", mode="markers",
-                            marker=dict(size=10, color="#fff", line=dict(color="#14213d", width=2)))
+                            marker=dict(size=10, color="#fff", line=dict(color="#7aa2ff", width=2)))
             fig.update_traces(hovertemplate="%{x|%d/%m/%Y}: %{y:.4f} €")
             plot(fig, 360, "fund_detail")
 
@@ -616,7 +631,7 @@ elif page == "Análisis":
         with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
             fig = px.treemap(tree, path=["fund"], values="valor_actual", color="rentabilidad",
-                             color_continuous_scale=["#e59aa2", "#eef0f5", "#8fd0b2"], color_continuous_midpoint=0)
+                             color_continuous_scale=["#a8404d", "#34425c", "#23825f"], color_continuous_midpoint=0)
             fig.update_traces(hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<extra></extra>")
             fig.update_layout(coloraxis_showscale=False)
             plot(fig, 340, "treemap")
@@ -643,11 +658,19 @@ else:
         st.info("No hay aportaciones registradas en esta cartera.")
     else:
         stats([("Operaciones", len(tx), ""), ("Capital aportado", eur(tx["amount"].sum()), ""),
-               ("Aportación media", eur(tx["amount"].mean()), "")])
-        show = tx[["date", "fund", "amount", "price", "units", "valor_actual", "beneficio", "rentabilidad"]]
-        show.columns = ["Fecha", "Fondo", "Importe", "Precio de compra", "Participaciones", "Valor actual", "Resultado", "Rentabilidad"]
+               ("Aportación media", eur(tx["amount"].mean()), ""), ("Fondos distintos", tx["fund"].nunique(), "")])
+        if fund_filter != "Todos":
+            with st.container(border=True):
+                card_title("Historial de compras")
+                h = hist_df[hist_df["fund"] == fund_filter].sort_values("date")
+                fig = go.Figure()
+                fig.add_scatter(x=h["date"], y=h["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
+                fig.add_scatter(x=tx["date"], y=tx["price"], name="Compras", mode="markers", marker=dict(size=10, color="#fff"))
+                plot(fig, 340, "activity")
+        show = tx[["date", "fund", "amount", "price", "current_price", "units", "valor_actual", "beneficio", "rentabilidad"]]
+        show.columns = ["Fecha", "Fondo", "Importe", "Precio de compra", "VL actual", "Participaciones", "Valor actual", "Resultado", "Rentabilidad"]
         table(show, {
             "Fecha": lambda d: d.strftime("%d/%m/%Y") if pd.notna(d) else "—",
-            "Importe": eur, "Precio de compra": lambda v: eur(v, dec=4), "Participaciones": "{:.4f}",
+            "Importe": eur, "Precio de compra": lambda v: eur(v, dec=4), "Participaciones": "{:.4f}", "VL actual": lambda v: eur(v, dec=4),
             "Valor actual": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
         }, ["Resultado", "Rentabilidad"])
