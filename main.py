@@ -608,9 +608,11 @@ q("input").oninput=draw; draw();
 """
 
 
-def html_table(rows, cols, key):
+def html_table(rows, cols, key, search=True):
     data = json.dumps(rows).replace("<", "\\u003c")
     html = TABLE_HTML.replace("__COLS__", json.dumps(cols)).replace("__KEY__", key).replace("__DATA__", data)
+    if not search:
+        html = html.replace('<div class="bar">', '<div class="bar" style="display:none">')
     components.html(html, height=145 + len(rows) * 66, scrolling=True)
 
 
@@ -633,7 +635,7 @@ def movements_table(tx):
         })
     cols = [[["fund", "Fondo"]], [["date", "Fecha"]], [["amount", "Importe"]], [["buy", "VL compra"], ["vl", "VL actual"]],
             [["units", "Participaciones"]], [["value", "Valor actual"]], [["profit", "Resultado"], ["ret", "Rentabilidad"]]]
-    html_table(rows, cols, "date")
+    html_table(rows, cols, "date", search=False)
 
 
 def positions_table(pos):
