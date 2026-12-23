@@ -12,7 +12,7 @@ import numpy as np
 # ==========================================================
 st.set_page_config(
     page_title="NOVA · Wealth Intelligence",
-    page_icon="◈",
+    page_icon="💠",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -1119,24 +1119,38 @@ elif page == "Portfolio":
     )
     st.markdown("<div style='height:15px'></div>", unsafe_allow_html=True)
 
-    positions = resumen.merge(last_dates, on="fund", how="left").sort_values("valor_actual", ascending=False)
+    # Precio medio ponderado de compra = capital aportado / participaciones acumuladas.
+    purchase_summary = df.groupby("fund").agg(
+        total_units=("units", "sum"),
+        total_invested=("amount", "sum"),
+    ).reset_index()
+    positions = (
+        resumen.merge(last_dates, on="fund", how="left")
+        .merge(purchase_summary, on="fund", how="left")
+        .sort_values("valor_actual", ascending=False)
+    )
     if not positions.empty:
         positions["Fecha VL"] = pd.to_datetime(positions["last_date"], dayfirst=True, errors="coerce").dt.strftime("%d/%m/%Y")
         positions["Fecha VL"] = positions["Fecha VL"].fillna("Sin datos")
-        positions["Días actualización"] = positions["last_date"].apply(update_age_days).apply(
-            lambda x: f"{int(x)} días" if pd.notna(x) else "—"
+        positions["VL compra medio"] = np.where(
+            positions["total_units"].fillna(0) > 0,
+            positions["total_invested"] / positions["total_units"],
+            np.nan,
         )
+        positions["VL actual"] = positions["Precio VL"]
         total_pos = positions["valor_actual"].sum()
         positions["Peso"] = (positions["valor_actual"] / total_pos * 100) if total_pos else 0.0
-        show = positions[["fund", "valor_actual", "invertido", "beneficio", "rentabilidad", "Peso", "Fecha VL", "Días actualización"]].rename(
+        show = positions[["fund", "VL compra medio", "VL actual", "valor_actual", "invertido", "beneficio", "rentabilidad", "Peso", "Fecha VL"]].rename(
             columns={
                 "fund": "Fondo",
+                "VL compra medio": "VL medio compra (€)",
+                "VL actual": "VL actual (€)",
                 "valor_actual": "Valor actual (€)",
                 "invertido": "Aportado (€)",
                 "beneficio": "Resultado (€)",
                 "rentabilidad": "Rentabilidad (%)",
                 "Peso": "Peso (%)",
-                "Fecha VL": "Última actualización",
+                "Fecha VL": "Fecha último VL",
             }
         )
         styled_show = show.style.map(color_signed, subset=["Resultado (€)", "Rentabilidad (%)"])
@@ -1145,6 +1159,8 @@ elif page == "Portfolio":
             use_container_width=True,
             hide_index=True,
             column_config={
+                "VL medio compra (€)": st.column_config.NumberColumn(format="%.4f €"),
+                "VL actual (€)": st.column_config.NumberColumn(format="%.4f €"),
                 "Valor actual (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Aportado (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Resultado (€)": st.column_config.NumberColumn(format="%.2f €"),
@@ -1175,12 +1191,15 @@ elif page == "Portfolio":
 
         selected_date = row.get("last_date", pd.NaT)
         selected_date_text = pd.to_datetime(selected_date, dayfirst=True).strftime("%d/%m/%Y") if pd.notna(selected_date) else "Sin histórico"
-        selected_age_days = update_age_days(selected_date)
-        selected_age = f"Hace {int(selected_age_days)} días" if pd.notna(selected_age_days) else "Sin cotizaciones guardadas"
+        selected_current_vl = row.get("Precio VL", np.nan)
+        selected_purchase_vl = row.get("VL compra medio", np.nan)
+        selected_purchase_text = f"{selected_purchase_vl:,.4f} €" if pd.notna(selected_purchase_vl) else "Sin datos"
+        selected_current_text = f"{selected_current_vl:,.4f} €" if pd.notna(selected_current_vl) else "Sin datos"
         st.markdown(
-            f"<div class='nova-panel' style='margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap'>"
-            f"<div><div class='nova-panel-label'>ÚLTIMO VALOR LIQUIDATIVO REGISTRADO</div><div style='font-size:20px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_date_text}</div>"
-            f"<div class='nova-panel-foot'>{selected_age}</div></div></div>",
+            f"<div class='nova-panel' style='margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px'>"
+            f"<div><div class='nova-panel-label'>VL MEDIO DE COMPRA</div><div style='font-size:19px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_purchase_text}</div></div>"
+            f"<div><div class='nova-panel-label'>VL ACTUAL</div><div style='font-size:19px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_current_text}</div></div>"
+            f"<div><div class='nova-panel-label'>FECHA DEL ÚLTIMO VL</div><div style='font-size:19px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_date_text}</div></div></div>",
             unsafe_allow_html=True,
         )
 
