@@ -8,7 +8,7 @@ import datetime
 import numpy as np
 
 # ==========================================================
-# 🌌 NOVA · WEALTH INTELLIGENCE 2.1
+# 🌌 NOVA · WEALTH INTELLIGENCE 3.0
 # ==========================================================
 st.set_page_config(
     page_title="NOVA · Wealth Intelligence",
@@ -429,6 +429,48 @@ st.markdown(
     [data-testid='stPlotlyChart'] { background:#0e1827; border:1px solid #26364b; border-radius:12px; box-shadow:none; padding:5px 5px 0; }
     [data-testid='stDataFrame'] { border:1px solid #26364b; border-radius:11px; box-shadow:none; }
     @media(max-width:900px) { .main .block-container { padding:1rem .9rem 2rem; } .nova-topline { margin-bottom:18px; } }
+
+    /* NOVA 3.0 · product-grade visual system */
+    :root { --bg:#080d15; --surface:#101a28; --surface2:#142235; --line:#26384d; --muted:#91a2b7; --text:#edf3f9; --accent:#9ad9c9; --accent2:#d7e9a1; }
+    .stApp { background:radial-gradient(ellipse at 68% -18%,rgba(52,104,111,.25),transparent 42%),#080d15!important; }
+    .main .block-container { max-width:1600px;padding:1.2rem 3.1rem 3.5rem; }
+    .nova-brandbar { display:flex;align-items:center;gap:12px;min-height:58px; }
+    .nova-brandmark { width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(145deg,#b7e5d6,#77bba9);color:#071611;font-size:21px;font-weight:900;box-shadow:0 7px 22px rgba(111,190,166,.18); }
+    .nova-brandname { color:#f1f6fb;font-size:19px;font-weight:850;letter-spacing:2.4px;line-height:1.1; }
+    .nova-branddesc { color:#8194aa;font:9px 'DM Mono',monospace;letter-spacing:1.5px;margin-top:4px; }
+    .nova-brand-divider { height:32px;width:1px;background:#2a3a4d;margin:0 8px 0 15px; }
+    .nova-brand-tag { color:#8ea2b6;font:10px 'DM Mono',monospace;letter-spacing:1.4px; }
+    [data-testid='stSelectbox'] [data-baseweb='select'] > div { min-height:42px;background:#111d2c!important;border:1px solid #2b4057!important;border-radius:10px!important; }
+    .nova-topline { border-top:1px solid #1e2c3e;padding-top:13px;margin:9px 0 17px; }
+    .nova-topline .nova-eyebrow { color:#8299ad;letter-spacing:2px; }
+    .nova-live { color:#8299ad; }
+    [data-testid='stSidebar'] [data-testid='stRadio'] { display:none!important; }
+    [data-testid='stRadio'] > label { display:none!important; }
+    div[role='radiogroup'] { display:flex!important;flex-direction:row!important;width:max-content!important;max-width:100%;gap:5px!important;background:#101a28!important;border:1px solid #26384d!important;border-radius:12px!important;padding:5px!important; }
+    div[role='radiogroup'] label { padding:9px 18px!important;border-radius:8px!important;border:1px solid transparent!important;color:#91a2b7!important; }
+    div[role='radiogroup'] label:has(input:checked) { background:#213b42!important;border-color:#365b60!important;color:#eaf6f2!important; }
+    div[role='radiogroup'] label:has(input:checked) p { color:#eaf6f2!important;font-weight:800!important; }
+    div[role='radiogroup'] label p { font-size:12px!important;letter-spacing:.15px; }
+    [data-testid='stSidebar'] { background:#0b1320!important;border-right:1px solid #1e2d40!important; }
+    [data-testid='stSidebar'] > div:first-child { padding:1.35rem 1rem; }
+    .sidebar-heading { color:#dce7f1;font:700 11px 'DM Mono',monospace;letter-spacing:1.5px;margin:3px 0 7px; }
+    .sidebar-description { color:#8294a9;font-size:11px;line-height:1.55;margin-bottom:12px; }
+    .nova-title { color:#f2f6fb;font-size:clamp(30px,3vw,42px);font-weight:780;letter-spacing:-.052em; }
+    .nova-sub { color:#91a2b7;font-size:13px; }
+    .nova-hero { background:linear-gradient(118deg,#193443 0%,#152838 55%,#111d2c 100%);border:1px solid #345365;border-radius:18px;padding:30px 32px;min-height:226px;box-shadow:0 20px 55px rgba(0,0,0,.24); }
+    .nova-balance { font-size:clamp(38px,4.2vw,58px);letter-spacing:-.06em; }
+    .nova-panel { background:linear-gradient(145deg,#121f30,#101a28);border:1px solid #26384d;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.12);padding:19px 20px; }
+    .nova-panel:hover { border-color:#3a5968;transform:translateY(-1px); }
+    .nova-panel-label { color:#8fa3b8;font:10px 'DM Mono',monospace;letter-spacing:1.25px; }
+    .nova-panel-value { color:#f0f5fa;font-size:23px;font-weight:750;letter-spacing:-.035em; }
+    .nova-panel-foot,.nova-caption { color:#8498ad;font-size:11px; }
+    .nova-section { color:#e8eff6;font-size:18px;font-weight:750;letter-spacing:-.025em;border-top:1px solid #26364a;padding-top:22px;margin-top:34px; }
+    [data-testid='stPlotlyChart'] { background:linear-gradient(180deg,#101b2a,#0e1724)!important;border:1px solid #26384d!important;border-radius:15px!important;padding:8px 8px 0!important;box-shadow:0 12px 30px rgba(0,0,0,.14)!important; }
+    [data-testid='stDataFrame'] { border:1px solid #2a3c52!important;border-radius:13px!important;overflow:hidden; }
+    [data-testid='stFileUploader'] { background:#111d2c;border:1px dashed #3b5369;border-radius:12px; }
+    .stButton > button { border-radius:10px;font-weight:700;min-height:2.55rem; }
+    @media(max-width:900px) { .main .block-container { padding:1rem .85rem 2rem; } .nova-brand-tag,.nova-brand-divider { display:none; } div[role='radiogroup'] { width:100%!important;overflow-x:auto; } div[role='radiogroup'] label { padding:8px 10px!important; } }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -474,35 +516,23 @@ isin_to_fund_global = load_fondos_dict()
 
 
 # ========================================================
-# SIDEBAR CON PROCESAMIENTO SEGURO DEL CSV
+# NOVA · APP SHELL / PORTFOLIO CONTEXT
+# ========================================================
+head_brand, head_context = st.columns([2.4, 1], vertical_alignment="center")
+with head_brand:
+    st.markdown(
+        """<div class="nova-brandbar"><div class="nova-brandmark">N</div><div><div class="nova-brandname">NOVA</div><div class="nova-branddesc">PRIVATE WEALTH PLATFORM</div></div><div class="nova-brand-divider"></div><div class="nova-brand-tag">INVESTMENT OVERVIEW</div></div>""",
+        unsafe_allow_html=True,
+    )
+with head_context:
+    usuario = st.selectbox("Cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed", key="nova_portfolio_context")
+
+# ========================================================
+# SIDEBAR · DATA OPERATIONS
 # ========================================================
 with st.sidebar:
-    st.markdown(
-        """
-        <div style="display:flex;align-items:center;gap:11px;padding:2px 0 14px 0;">
-            <div style="width:38px;height:38px;border-radius:12px;background:#c8f169;display:flex;align-items:center;justify-content:center;color:#0b1308;font-size:19px;font-weight:900;">N</div>
-            <div>
-                <div style="font-size:15px;font-weight:800;color:#edf5f2;letter-spacing:1.5px;">NOVA</div>
-                <div style="font-size:10px;color:#829994;letter-spacing:1.2px;">WEALTH INTELLIGENCE</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        "<h2 style='font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 8px;'>👤 Cartera Activa</h2>",
-        unsafe_allow_html=True,
-    )
-    usuario = st.selectbox("Elige cartera", ["Adrian", "Oscar", "Arancha"], label_visibility="collapsed")
-
-    st.markdown("<div class='sidebar-kicker'>WORKSPACE</div>", unsafe_allow_html=True)
-    page = st.radio(
-        "Navegación",
-        ["Overview", "Portfolio", "Intelligence", "Activity"],
-        format_func=lambda x: {"Overview": "◈   Resumen", "Portfolio": "▦   Cartera", "Intelligence": "⌁   Inteligencia", "Activity": "⇄   Actividad"}[x],
-        label_visibility="collapsed",
-        key="nova_navigation",
-    )
+    st.markdown("<div class='sidebar-heading'>CENTRO DE OPERACIONES</div>")
+    st.markdown("<div class='sidebar-description'>Importación y actualización de datos de cartera.</div>", unsafe_allow_html=True)
     st.markdown("<hr>", unsafe_allow_html=True)
     st.markdown(
         "<h2 style='font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 6px;'>📥 Importar Órdenes CSV</h2>",
@@ -830,13 +860,21 @@ if not portfolio.empty:
 
 
 # ==========================================================
-# NAVEGACIÓN PRINCIPAL NOVA · SIDEBAR
+# NAVEGACIÓN PRINCIPAL NOVA · TOP BAR
 # ==========================================================
-page = st.session_state.get("nova_navigation", "Overview")
 st.markdown(
-    "<div class='nova-topline'><span class='nova-eyebrow'>NOVA / PRIVATE WEALTH</span><span class='nova-live'><i></i> PORTFOLIO MONITOR</span></div>",
+    "<div class='nova-topline'><span class='nova-eyebrow'>YOUR WEALTH, IN ONE PLACE</span><span class='nova-live'><i></i> DATA MONITORING ACTIVE</span></div>",
     unsafe_allow_html=True,
 )
+page = st.radio(
+    "Navegación",
+    ["Overview", "Portfolio", "Intelligence", "Activity"],
+    format_func=lambda x: {"Overview": "◈   Resumen", "Portfolio": "▦   Cartera", "Intelligence": "⌁   Inteligencia", "Activity": "⇄   Actividad"}[x],
+    label_visibility="collapsed",
+    horizontal=True,
+    key="nova_navigation",
+)
+st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
 total_value = float(last["value"]) if len(portfolio) else 0.0
 total_invested = float(last["invested"]) if len(portfolio) else 0.0
