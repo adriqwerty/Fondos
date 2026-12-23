@@ -63,6 +63,12 @@ st.markdown(
     .stButton > button[kind="primary"] { background:#3d66d6; border-color:#5b82ee; }
     [data-baseweb="select"] > div, [data-testid="stFileUploader"] section, [data-testid="stExpander"] details { background:#1b2940; color:var(--ink); }
     [data-baseweb="select"] div, [data-baseweb="select"] svg, [data-testid="stExpander"] summary, [data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span { color:var(--ink); fill:var(--ink); }
+    .st-key-nova_page div[role="radiogroup"] { display:flex; flex-wrap:wrap; gap:4px; padding:5px; width:fit-content; max-width:100%; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+    .st-key-nova_page label { margin:0; padding:9px 20px; border-radius:10px; }
+    .st-key-nova_page label > div:first-child { display:none; }
+    .st-key-nova_page label:has(input:checked) { background:#3d66d6; }
+    .st-key-nova_page label:has(input:checked) p { color:#fff; font-weight:700; }
+    @media(max-width:900px) { .st-key-nova_page label { padding:8px 11px; } }
     @media(max-width:900px) { .block-container, [data-testid="stMainBlockContainer"] { padding:1.2rem .7rem 2rem !important; } .summary { padding:22px; } }
     </style>
     """,
@@ -114,7 +120,6 @@ isin_to_fund_global = load_fondos_dict()
 with st.sidebar:
     st.markdown("<div class='brand'>NOVA<span>Seguimiento de inversiones</span></div>", unsafe_allow_html=True)
     usuario = st.selectbox("Cartera", list(SHEETS_MAP), key="nova_portfolio_context")
-    page = st.radio("Sección", ["Resumen", "Cartera", "Análisis", "Movimientos"], key="nova_page")
     st.divider()
     if st.button("🔄 Actualizar cotizaciones", use_container_width=True, type="primary"):
         with st.spinner("Conectando con mercados..."):
@@ -571,9 +576,8 @@ small{display:block;color:#8fa0ba;font-size:11px}
 <script>
 const D=__DATA__, q=s=>document.querySelector(s);
 // Cada columna: dato principal y, si lo hay, dato secundario debajo
-const COLS=[[["fund","Fondo"]],[["value","Valor"],["invested","Aportado"]],[["profit","Resultado"],["ret","Rentabilidad"]],
-[["weight","Peso"]],[["vl","VL actual"],["buy","VL compra"]],[["d1","1 día"]],[["d7","7 días"]],[["m1","1 mes"]],[["date","Último VL"]]];
-let key="value", dir=-1;
+const COLS=__COLS__;
+let key="__KEY__", dir=-1;
 const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const tone=v=>v>0?"up":v<0?"down":"";
 function cell(r,col){
@@ -604,6 +608,34 @@ q("input").oninput=draw; draw();
 """
 
 
+def html_table(rows, cols, key):
+    data = json.dumps(rows).replace("<", "\\u003c")
+    html = TABLE_HTML.replace("__COLS__", json.dumps(cols)).replace("__KEY__", key).replace("__DATA__", data)
+    components.html(html, height=145 + len(rows) * 66, scrolling=True)
+
+
+def movements_table(tx):
+    def pair(v, fmt):
+        return [None, "—"] if pd.isna(v) or np.isinf(v) else [float(v), fmt(v)]
+
+    money4 = lambda v: eur(v, dec=4)
+    funds = sorted(df["fund"].dropna().astype(str).unique())
+    rows = []
+    for _, r in tx.iterrows():
+        name, date = str(r["fund"]), r["date"]
+        rows.append({
+            "fund": [name, name], "color": PALETTE[funds.index(name) % len(PALETTE)] if name in funds else MUTED,
+            "date": [None, "—"] if pd.isna(date) else [date.timestamp(), date.strftime("%d/%m/%Y")], "age": "",
+            "amount": pair(r["amount"], eur), "buy": pair(r["price"], money4), "vl": pair(r["current_price"], money4),
+            "units": pair(r["units"], lambda v: f"{v:.4f}".replace(".", ",")),
+            "value": pair(r["valor_actual"], eur), "profit": pair(r["beneficio"], lambda v: eur(v, True)),
+            "ret": pair(r["rentabilidad"], pct),
+        })
+    cols = [[["fund", "Fondo"]], [["date", "Fecha"]], [["amount", "Importe"]], [["buy", "VL compra"], ["vl", "VL actual"]],
+            [["units", "Participaciones"]], [["value", "Valor actual"]], [["profit", "Resultado"], ["ret", "Rentabilidad"]]]
+    html_table(rows, cols, "date")
+
+
 def positions_table(pos):
     def pair(v, fmt):
         return [None, "—"] if pd.isna(v) else [float(v), fmt(v)]
@@ -622,8 +654,10 @@ def positions_table(pos):
             "date": [None, "—"] if pd.isna(date) else [date.timestamp(), date.strftime("%d/%m/%Y")],
             "age": "" if pd.isna(r["Días actualización"]) else f"hace {r['Días actualización']}",
         })
-    payload = json.dumps(rows).replace("<", "\\u003c")
-    components.html(TABLE_HTML.replace("__DATA__", payload), height=145 + len(rows) * 66, scrolling=True)
+    cols = [[["fund", "Fondo"]], [["value", "Valor"], ["invested", "Aportado"]], [["profit", "Resultado"], ["ret", "Rentabilidad"]],
+            [["weight", "Peso"]], [["vl", "VL actual"], ["buy", "VL compra"]], [["d1", "1 día"]], [["d7", "7 días"]],
+            [["m1", "1 mes"]], [["date", "Último VL"]]]
+    html_table(rows, cols, "value")
 
 
 def header(title, sub):
@@ -669,6 +703,9 @@ asof = pd.to_datetime(last["date"]).strftime("%d/%m/%Y") if len(portfolio) else 
 # ==========================================================
 # RESUMEN
 # ==========================================================
+page = st.radio("Sección", ["Resumen", "Cartera", "Análisis", "Movimientos"], horizontal=True,
+                label_visibility="collapsed", key="nova_page")
+
 if page == "Resumen":
     header(f"Hola, {usuario}", f"Situación de tu cartera a {asof}")
     facts = "".join(
@@ -833,10 +870,4 @@ else:
                 fig.add_scatter(x=line["date"], y=line["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
                 fig.add_scatter(x=tx["date"], y=tx["price"], name="Compras", mode="markers", marker=dict(size=10, color="#fff"))
                 plot(fig, 340, "activity")
-        show = tx[["date", "fund", "amount", "price", "current_price", "units", "valor_actual", "beneficio", "rentabilidad"]]
-        show.columns = ["Fecha", "Fondo", "Importe", "Precio de compra", "VL actual", "Participaciones", "Valor actual", "Resultado", "Rentabilidad"]
-        table(show, {
-            "Fecha": lambda d: d.strftime("%d/%m/%Y") if pd.notna(d) else "—",
-            "Importe": eur, "Precio de compra": lambda v: eur(v, dec=4), "Participaciones": "{:.4f}", "VL actual": lambda v: eur(v, dec=4),
-            "Valor actual": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
-        }, ["Resultado", "Rentabilidad"])
+        movements_table(tx)
