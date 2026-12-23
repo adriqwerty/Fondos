@@ -438,7 +438,7 @@ if not portfolio.empty:
 # UTILIDADES DE PRESENTACIÓN
 # ==========================================================
 UP, DOWN, ACCENT, MUTED, GRID = "#52d6a0", "#ff8793", "#7aa2ff", "#8fa0ba", "#2c3a52"
-PALETTE = ["#2447c6", "#14213d", "#4f8fd9", "#2a9d8f", "#8c6bc8", "#d18b2f", "#a3adc2"]
+PALETTE = ["#7aa2ff", "#52d6c0", "#b89cff", "#ffc56e", "#ff8fb1", "#6fd3ff", "#a8dd7a", "#ff9d7a", "#8fa0ba", "#e6d46a"]
 CONFIG = {"displayModeBar": False, "responsive": True, "scrollZoom": False}
 
 
@@ -463,6 +463,13 @@ def color_signed(v):
     except (TypeError, ValueError):
         return ""
     return f"color: {UP}" if v > 0 else f"color: {DOWN}" if v < 0 else ""
+
+
+def price_line(hist, buys):
+    """Histórico de VL completado con los precios de compra en las fechas sin dato."""
+    bought = buys[["date", "price"]].rename(columns={"price": "vl"})
+    line = pd.concat([hist[["date", "vl"]], bought]).replace([np.inf, -np.inf], np.nan).dropna()
+    return line[line["vl"] > 0].drop_duplicates("date", keep="first").sort_values("date")
 
 
 def header(title, sub):
@@ -558,12 +565,6 @@ if page == "Resumen":
         with st.container(height=405, border=False):
             st.markdown(rows or "Sin posiciones todavía.", unsafe_allow_html=True)
 
-    if not final.empty:
-        with st.container(border=True):
-            card_title("Cómo se mueven tus fondos")
-            cols = ["1 día (%)", "7 días (%)", "1 mes (%)", "Rentabilidad (%)"]
-            table(final[["Fondo", "Fecha VL", "Días actualización", *cols]], {c: pct for c in cols}, cols)
-
 # ==========================================================
 # CARTERA
 # ==========================================================
@@ -577,10 +578,14 @@ elif page == "Cartera":
         pos["medio"] = pos["invertido"] / pos["fund"].map(units).replace(0, np.nan)
         pos["peso"] = pos["valor_actual"] / pos["valor_actual"].sum() * 100
         pos["fecha"] = pos["last_date"].dt.strftime("%d/%m/%Y")
-        show = pos[["fund", "medio", "Precio VL", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso", "fecha"]]
-        show.columns = ["Fondo", "VL medio compra", "VL actual", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso", "Fecha último VL"]
+        moves = ["1 día (%)", "7 días (%)", "1 mes (%)"]
+        extra = final.set_index("Fondo")
+        for c in moves + ["Días actualización"]:
+            pos[c] = pos["fund"].map(extra[c])
+        show = pos[["fund", "medio", "Precio VL", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso", "fecha", "Días actualización", *moves]]
+        show.columns = ["Fondo", "VL medio compra", "VL actual", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso", "Fecha último VL", "Días sin actualizar", *moves]
         table(show, {"VL medio compra": lambda v: eur(v, dec=3), "VL actual": lambda v: eur(v, dec=3), "Valor": eur, "Aportado": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
-                     "Peso": "{:.1f}%"}, ["Resultado", "Rentabilidad"])
+                     "Peso": "{:.1f}%", **{c: pct for c in moves}}, ["Resultado", "Rentabilidad", *moves])
 
         with st.container(border=True):
             selected = st.selectbox("Ver detalle de un fondo", pos["fund"].tolist(), key="nova_fund")
@@ -597,8 +602,9 @@ elif page == "Cartera":
             ])
             hist_one = hist_df[hist_df["fund"] == selected].sort_values("date")
             buys = df[df["fund"] == selected]
+            line = price_line(hist_one, buys)
             fig = go.Figure()
-            fig.add_scatter(x=hist_one["date"], y=hist_one["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
+            fig.add_scatter(x=line["date"], y=line["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
             fig.add_scatter(x=buys["date"], y=buys["price"], name="Tus compras", mode="markers",
                             marker=dict(size=10, color="#fff", line=dict(color="#7aa2ff", width=2)))
             fig.update_traces(hovertemplate="%{x|%d/%m/%Y}: %{y:.4f} €")
@@ -617,6 +623,32 @@ elif page == "Análisis":
         monthly["eur"] = monthly["profit"].diff().fillna(monthly["profit"])
         base = monthly["value"].shift(1).fillna(monthly["invested"])
         monthly["pct"] = monthly["eur"] / base.replace(0, np.nan) * 100
+
+        with st.container(border=True):
+            card_title("Distribución por fondo")
+            ring = tree.sort_values("valor_actual", ascending=False)
+            total = ring["valor_actual"].sum()
+            colors = [PALETTE[i % len(PALETTE)] for i in range(len(ring))]
+            chart_col, legend_col = st.columns([1, 1.15], gap="large", vertical_alignment="center")
+            with chart_col:
+                fig = go.Figure(go.Pie(
+                    labels=ring["fund"], values=ring["valor_actual"], hole=0.74, sort=False,
+                    direction="clockwise", textinfo="none",
+                    marker=dict(colors=colors, line=dict(color="#172236", width=4)),
+                    hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<br>%{percent}<extra></extra>",
+                ))
+                fig.add_annotation(text=f"<b>{eur(total, dec=0)}</b>", x=0.5, y=0.53, showarrow=False,
+                                   font=dict(size=26, color="#f1f5fb"))
+                fig.add_annotation(text=f"{len(ring)} fondos", x=0.5, y=0.42, showarrow=False, font=dict(size=13))
+                fig.update_layout(showlegend=False)
+                plot(fig, 390, "ring")
+            with legend_col:
+                rows = "".join(
+                    f"<div class='row'><div><span><span style='color:{c}'>●</span>&nbsp; {escape(str(f))}</span>"
+                    f"<span>{eur(v)} &nbsp; <b>{v / total * 100:.1f}%</b></span></div></div>"
+                    for f, v, c in zip(ring["fund"], ring["valor_actual"], colors)
+                )
+                st.markdown(rows, unsafe_allow_html=True)
 
         left, right = st.columns(2, gap="medium")
         with left, st.container(border=True):
@@ -663,8 +695,9 @@ else:
             with st.container(border=True):
                 card_title("Historial de compras")
                 h = hist_df[hist_df["fund"] == fund_filter].sort_values("date")
+                line = price_line(h, tx)
                 fig = go.Figure()
-                fig.add_scatter(x=h["date"], y=h["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
+                fig.add_scatter(x=line["date"], y=line["vl"], name="Valor liquidativo", line=dict(color=ACCENT, width=2.4))
                 fig.add_scatter(x=tx["date"], y=tx["price"], name="Compras", mode="markers", marker=dict(size=10, color="#fff"))
                 plot(fig, 340, "activity")
         show = tx[["date", "fund", "amount", "price", "current_price", "units", "valor_actual", "beneficio", "rentabilidad"]]
