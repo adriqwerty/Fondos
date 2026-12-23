@@ -549,53 +549,56 @@ TABLE_HTML = """
 <style>
 body{margin:0;font-family:Figtree,sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}
 .card{box-sizing:border-box;padding:20px;border-radius:20px;border:1px solid #2c3a52;background:#141f33}
-.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-bottom:14px}
-.tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0e1626}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-bottom:8px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.tabs button{padding:8px 16px;border-radius:9px;font-size:13px;color:#a9b6ca}
-.tabs button.on{background:#3d66d6;color:#fff;font-weight:700}
 input{font:inherit;font-size:13px;color:#f1f5fb;background:#0e1626;border:1px solid #2c3a52;border-radius:10px;padding:9px 14px;width:220px}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
-th{text-align:right;padding:0 12px 4px;font-weight:500}th button{font-size:12px;color:#8fa0ba;padding:0}
-th.on button{color:#fff;font-weight:700}
-td{text-align:right;padding:0 12px;height:54px;background:#1a2740;white-space:nowrap}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px}
+th{text-align:right;vertical-align:bottom;padding:0 8px 4px;font-weight:500}th button{display:block;margin-left:auto;font-size:12px;color:#8fa0ba;padding:1px 0}
+th button.on{color:#fff;font-weight:700}th:first-child button{margin-left:0}
+td{text-align:right;padding:0 8px;height:58px;background:#1a2740;white-space:nowrap}
 tbody tr:hover td{background:#223354}
 th:first-child,td:first-child{text-align:left;white-space:normal}
-td:first-child{border-radius:12px 0 0 12px;font-weight:700;border-left:4px solid var(--c);min-width:170px}
+td:first-child{border-radius:12px 0 0 12px;font-weight:700;border-left:4px solid var(--c);min-width:140px}
 td:last-child{border-radius:0 12px 12px 0}
 .pill{display:inline-block;padding:4px 10px;border-radius:20px;font-weight:700;font-size:13px;background:#ffffff10}
 .up{color:#52d6a0}.down{color:#ff8793}.pill.up{background:#52d6a01f}.pill.down{background:#ff87931f}
-.track{display:inline-block;width:70px;height:6px;border-radius:6px;background:#0e1626;margin-right:8px;vertical-align:middle}
+.track{display:inline-block;width:40px;height:6px;border-radius:6px;background:#0e1626;margin-right:8px;vertical-align:middle}
 .track i{display:block;height:6px;border-radius:6px;background:var(--c)}
 small{display:block;color:#8fa0ba;font-size:11px}
 </style>
-<div class="card"><div class="bar"><div class="tabs"></div><input type="search" placeholder="Buscar fondo" aria-label="Buscar fondo"></div>
+<div class="card"><div class="bar"><input type="search" placeholder="Buscar fondo" aria-label="Buscar fondo"></div>
 <div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div></div>
 <script>
 const D=__DATA__, q=s=>document.querySelector(s);
-const VIEWS={"Rendimiento":[["fund","Fondo"],["invested","Aportado"],["value","Valor actual"],["profit","Resultado"],["ret","Rentabilidad"],["weight","Peso"]],
-"Cotización":[["fund","Fondo"],["buy","VL medio compra"],["vl","VL actual"],["d1","1 día"],["d7","7 días"],["m1","1 mes"],["date","Último VL"]]};
-let view="Rendimiento", key="value", dir=-1;
+// Cada columna: dato principal y, si lo hay, dato secundario debajo
+const COLS=[[["fund","Fondo"]],[["value","Valor"],["invested","Aportado"]],[["profit","Resultado"],["ret","Rentabilidad"]],
+[["weight","Peso"]],[["vl","VL actual"],["buy","VL compra"]],[["d1","1 día"]],[["d7","7 días"]],[["m1","1 mes"]],[["date","Último VL"]]];
+let key="value", dir=-1;
 const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-function cell(r,k){
-  const td=el("td"), [raw,text]=r[k], tone=raw>0?"up":raw<0?"down":"";
-  if(["ret","d1","d7","m1"].includes(k)) td.append(el("span",text,"pill "+tone));
+const tone=v=>v>0?"up":v<0?"down":"";
+function cell(r,col){
+  const td=el("td"), k=col[0][0], [raw,text]=r[k];
+  if(["d1","d7","m1"].includes(k)) td.append(el("span",text,"pill "+tone(raw)));
   else if(k==="weight"){const t=el("span",null,"track"),i=el("i");i.style.width=(raw||0)+"%";t.append(i);td.append(t,text)}
   else if(k==="date") td.append(text,el("small",r.age));
-  else {td.textContent=text;if(k==="profit")td.className=tone}
+  else {td.textContent=text;if(k==="profit")td.className=tone(raw)}
+  if(col[1]){const [v,t]=r[col[1][0]];td.append(el("small",t,col[1][0]==="ret"?tone(v):""))}
   return td;
 }
 function draw(){
-  const cols=VIEWS[view], find=q("input").value.toLowerCase(), head=q("thead tr"), body=q("tbody");
-  q(".tabs").replaceChildren(...Object.keys(VIEWS).map(v=>{const b=el("button",v,v===view?"on":"");b.onclick=()=>{view=v;key="value";if(v!=="Rendimiento")key="fund",dir=1;else dir=-1;draw()};return b}));
-  head.replaceChildren(...cols.map(([k,name])=>{const th=el("th",null,k===key?"on":""),b=el("button",name+(k===key?(dir>0?" ▲":" ▼"):" ↕"));
-    b.onclick=()=>{dir=k===key?-dir:(k==="fund"?1:-1);key=k;draw()};th.append(b);return th}));
+  const find=q("input").value.toLowerCase(), head=q("thead tr"), body=q("tbody");
+  head.replaceChildren(...COLS.map(col=>{const th=el("th");col.forEach(([k,name])=>{
+    const b=el("button",name+(k===key?(dir>0?" ▲":" ▼"):""),k===key?"on":"");
+    b.onclick=()=>{dir=k===key?-dir:(k==="fund"?1:-1);key=k;draw()};th.append(b)});return th}));
   const rows=D.filter(r=>r.fund[1].toLowerCase().includes(find)).sort((a,b)=>{
     const x=a[key][0], y=b[key][0];
     if(x==null) return 1; if(y==null) return -1;
     return dir*(typeof x==="string"?x.localeCompare(y):x-y)});
-  body.replaceChildren(...rows.map(r=>{const tr=el("tr");tr.style.setProperty("--c",r.color);tr.append(...cols.map(([k])=>cell(r,k)));return tr}));
+  body.replaceChildren(...rows.map(r=>{const tr=el("tr");tr.style.setProperty("--c",r.color);tr.append(...COLS.map(c=>cell(r,c)));return tr}));
 }
+// Ajusta el marco a la altura real para que no quede hueco debajo
+function fit(){try{const h=q(".card").offsetHeight+2;window.frameElement.style.height=h+"px";window.frameElement.height=h}catch(e){}}
+new ResizeObserver(fit).observe(q(".card"));
 q("input").oninput=draw; draw();
 </script>
 """
@@ -620,7 +623,7 @@ def positions_table(pos):
             "age": "" if pd.isna(r["Días actualización"]) else f"hace {r['Días actualización']}",
         })
     payload = json.dumps(rows).replace("<", "\\u003c")
-    components.html(TABLE_HTML.replace("__DATA__", payload), height=150 + len(rows) * 74, scrolling=True)
+    components.html(TABLE_HTML.replace("__DATA__", payload), height=145 + len(rows) * 66, scrolling=True)
 
 
 def header(title, sub):
