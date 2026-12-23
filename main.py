@@ -5,6 +5,8 @@ import streamlit as st
 import plotly.graph_objects as go
 import plotly.express as px
 from html import escape
+import json
+import streamlit.components.v1 as components
 import numpy as np
 
 # ==========================================================
@@ -472,6 +474,74 @@ def price_line(hist, buys):
     return line[line["vl"] > 0].drop_duplicates("date", keep="first").sort_values("date")
 
 
+RING_HTML = """
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Figtree,sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}
+.card{box-sizing:border-box;min-height:530px;padding:28px 32px;border-radius:22px;border:1px solid #2c3a52;
+ background:radial-gradient(circle at 22% 50%,#26427a 0,#172236 48%,#131d30 100%)}
+h2{margin:0;font-size:20px}.sub{color:#a9b6ca;font-size:13px;margin-top:4px}
+.wrap{display:flex;flex-wrap:wrap;gap:36px;align-items:center;margin-top:14px}
+svg{flex:1 1 300px;max-width:400px;margin:auto;overflow:visible}
+circle.seg{fill:none;stroke-width:30;cursor:pointer;transition:stroke-width .2s,opacity .2s,filter .2s}
+ul{flex:1 1 320px;list-style:none;margin:0;padding:0 6px 0 0;max-height:400px;overflow:auto}
+li{padding:11px 14px;border-radius:12px;cursor:pointer;transition:background .2s,opacity .2s}
+li div{display:flex;align-items:center;gap:10px;font-size:14px}
+li span{flex:1}li i{width:11px;height:11px;border-radius:4px}li b{font-size:16px}
+li small{display:block;margin:3px 0 0 21px;color:#a9b6ca;font-size:12px}
+.dim{opacity:.3}li.on{background:#ffffff14}circle.seg.on{stroke-width:42}
+text{text-anchor:middle;fill:#f1f5fb}
+</style>
+<div class="card"><h2>Distribución por fondo</h2><div class="sub">Pasa el cursor o toca un fondo para ver su detalle</div>
+<div class="wrap"><svg viewBox="0 0 320 320" role="img" aria-label="Distribución por fondo">
+<circle cx="160" cy="160" r="150" fill="none" stroke="#ffffff12"/>
+<circle cx="160" cy="160" r="96" fill="#0e1626" stroke="#ffffff14"/>
+<g id="g" transform="rotate(-90 160 160)"></g>
+<text id="top" x="160" y="138" font-size="13" opacity=".7"></text>
+<text id="mid" x="160" y="171" font-size="28" font-weight="800"></text>
+<text id="bot" x="160" y="194" font-size="13" opacity=".7"></text>
+</svg><ul id="list"></ul></div></div>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id), segs=[], items=[];
+let start=0;
+function show(k){
+  const d=D.items[k];
+  $("top").textContent=d?(d.name.length>22?d.name.slice(0,21)+"…":d.name):"Valor total";
+  $("mid").textContent=d?d.pct:D.total;
+  $("bot").textContent=d?d.value:D.items.length+" fondos";
+  [segs,items].forEach(a=>a.forEach((e,i)=>{e.classList.toggle("on",i===k);e.classList.toggle("dim",!!d&&i!==k)}));
+}
+D.items.forEach((d,i)=>{
+  const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  const len=Math.max(d.share-(D.items.length>1?.6:0),.2);
+  Object.entries({class:"seg",cx:160,cy:160,r:125,pathLength:100,stroke:d.color,
+    "stroke-dasharray":len+" "+(100-len),"stroke-dashoffset":-start}).forEach(([a,v])=>c.setAttribute(a,v));
+  start+=d.share; $("g").appendChild(c); segs.push(c);
+  const li=document.createElement("li");
+  li.innerHTML="<div><i></i><span></span><b></b></div><small></small>";
+  li.querySelector("i").style.background=d.color;
+  li.querySelector("span").textContent=d.name;
+  li.querySelector("b").textContent=d.pct;
+  li.querySelector("small").textContent=d.value;
+  $("list").appendChild(li); items.push(li);
+  [c,li].forEach(e=>{e.onmouseenter=e.onclick=()=>show(i);e.onmouseleave=()=>show(-1)});
+});
+show(-1);
+</script>
+"""
+
+
+def fund_ring(data):
+    total = data["valor_actual"].sum()
+    items = [
+        {"name": str(f), "value": eur(v), "share": v / total * 100,
+         "pct": f"{v / total * 100:.1f}%".replace(".", ","), "color": PALETTE[i % len(PALETTE)]}
+        for i, (f, v) in enumerate(zip(data["fund"], data["valor_actual"]))
+    ]
+    payload = json.dumps({"total": eur(total, dec=0), "items": items}).replace("<", "\\u003c")
+    components.html(RING_HTML.replace("__DATA__", payload), height=545, scrolling=True)
+
+
 def header(title, sub):
     st.markdown(f"<h1 class='title'>{title}</h1><div class='sub'>{sub}</div>", unsafe_allow_html=True)
 
@@ -624,32 +694,6 @@ elif page == "Análisis":
         base = monthly["value"].shift(1).fillna(monthly["invested"])
         monthly["pct"] = monthly["eur"] / base.replace(0, np.nan) * 100
 
-        with st.container(border=True):
-            card_title("Distribución por fondo")
-            ring = tree.sort_values("valor_actual", ascending=False)
-            total = ring["valor_actual"].sum()
-            colors = [PALETTE[i % len(PALETTE)] for i in range(len(ring))]
-            chart_col, legend_col = st.columns([1, 1.15], gap="large", vertical_alignment="center")
-            with chart_col:
-                fig = go.Figure(go.Pie(
-                    labels=ring["fund"], values=ring["valor_actual"], hole=0.74, sort=False,
-                    direction="clockwise", textinfo="none",
-                    marker=dict(colors=colors, line=dict(color="#172236", width=4)),
-                    hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<br>%{percent}<extra></extra>",
-                ))
-                fig.add_annotation(text=f"<b>{eur(total, dec=0)}</b>", x=0.5, y=0.53, showarrow=False,
-                                   font=dict(size=26, color="#f1f5fb"))
-                fig.add_annotation(text=f"{len(ring)} fondos", x=0.5, y=0.42, showarrow=False, font=dict(size=13))
-                fig.update_layout(showlegend=False)
-                plot(fig, 390, "ring")
-            with legend_col:
-                rows = "".join(
-                    f"<div class='row'><div><span><span style='color:{c}'>●</span>&nbsp; {escape(str(f))}</span>"
-                    f"<span>{eur(v)} &nbsp; <b>{v / total * 100:.1f}%</b></span></div></div>"
-                    for f, v, c in zip(ring["fund"], ring["valor_actual"], colors)
-                )
-                st.markdown(rows, unsafe_allow_html=True)
-
         left, right = st.columns(2, gap="medium")
         with left, st.container(border=True):
             card_title("Rentabilidad por mes")
@@ -677,6 +721,8 @@ elif page == "Análisis":
             cal = cal.sort_index(ascending=False).rename_axis("Ejercicio").reset_index()
             cols = names + ["Año"]
             table(cal, {c: pct for c in cols}, cols)
+
+        fund_ring(tree.sort_values("valor_actual", ascending=False))
 
 # ==========================================================
 # MOVIMIENTOS
