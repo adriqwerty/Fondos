@@ -11,7 +11,7 @@ import numpy as np
 # 🌌 NOVA · WEALTH INTELLIGENCE (UI REFINADA)
 # ==========================================================
 st.set_page_config(
-    page_title="NOVA · Wealth Intelligence",
+    page_title="NOVA 2· Wealth Intelligence",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded",
