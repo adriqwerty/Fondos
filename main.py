@@ -303,6 +303,111 @@ st.markdown(
         .nova-balance { font-size: 36px; }
         div[role="radiogroup"] { width: 100%; overflow-x: auto; }
     }
+
+    /* =====================================================
+       NOVA 2.0 · Institutional wealth interface
+       ===================================================== */
+    :root {
+        --bg: #080d16;
+        --surface: #101827;
+        --surface-2: #151f30;
+        --line: #253247;
+        --line-soft: rgba(148, 163, 184, 0.10);
+        --text: #edf2f8;
+        --muted: #91a0b5;
+        --lime: #8bd3c7;
+        --mint: #55c6a9;
+        --red: #ef858b;
+        --cyan: #77bde0;
+    }
+    .stApp {
+        background:
+          radial-gradient(ellipse at 82% -18%, rgba(42,91,103,.24), transparent 38%),
+          linear-gradient(180deg, #0b1220 0%, #080d16 52%, #080d16 100%) !important;
+    }
+    .main .block-container { max-width: 1580px; padding: 1.35rem 2.7rem 3rem; }
+    [data-testid="stHeader"] { background: rgba(8,13,22,.92); }
+    [data-testid="stSidebar"] {
+        background: #0b1320 !important;
+        border-right: 1px solid #202d40;
+    }
+    [data-testid="stSidebar"] > div:first-child { padding: 1.4rem 1.1rem; }
+    [data-testid="stSidebar"] hr { border-color: #253247; }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] input {
+        background: #111c2c !important; border: 1px solid #2b3a50 !important;
+        border-radius: 9px !important;
+    }
+    .nova-eyebrow { color: #8bd3c7; letter-spacing: 2.6px; margin-bottom: 12px; }
+    .nova-title {
+        color: #f2f5fa; font-weight: 700; letter-spacing: -.045em;
+        font-size: clamp(29px, 3vw, 40px); margin-bottom: 7px;
+    }
+    .nova-sub { color: #91a0b5; font-size: 13px; max-width: 76ch; }
+    .nova-hero {
+        background: linear-gradient(125deg, #172b3b 0%, #142333 52%, #111c2b 100%);
+        border: 1px solid #31465b; border-radius: 16px; padding: 27px 30px;
+        min-height: 218px; box-shadow: 0 18px 45px rgba(0,0,0,.22);
+    }
+    .nova-hero:after {
+        border-color: rgba(139,211,199,.10);
+        box-shadow: 0 0 0 38px rgba(139,211,199,.025), 0 0 0 78px rgba(139,211,199,.018);
+    }
+    .nova-balance-label { color: #a9bacb; letter-spacing: 1.9px; }
+    .nova-balance { color: #f4f7fb; font-weight: 700; letter-spacing: -.05em; }
+    .nova-change { font-size: 12px; }
+    .nova-panel {
+        background: linear-gradient(145deg, #121d2c 0%, #101827 100%);
+        border: 1px solid #26354a; border-radius: 14px; padding: 18px 20px;
+        box-shadow: 0 10px 28px rgba(0,0,0,.14);
+    }
+    .nova-panel:hover { border-color: #3b5965; transform: translateY(-1px); }
+    .nova-panel-label { color: #91a0b5; font-size: 9px; letter-spacing: 1.5px; }
+    .nova-panel-value { color: #edf2f8; font-size: 22px; font-weight: 700; }
+    .nova-panel-value.positive { color: #55c6a9; }
+    .nova-panel-value.negative { color: #ef858b; }
+    .nova-panel-foot, .nova-caption { color: #8190a5; }
+    .nova-section {
+        color: #e8eef6; font-size: 17px; font-weight: 700;
+        letter-spacing: -.025em; margin: 30px 0 5px;
+    }
+    .nova-line { background: #26354a; }
+    /* Premium compact navigation */
+    [data-testid="stRadio"] > label { display:none; }
+    div[role="radiogroup"] {
+        background: #101a29; border: 1px solid #26364b; border-radius: 11px;
+        padding: 5px; gap: 4px; width: max-content; max-width: 100%;
+    }
+    div[role="radiogroup"] label { padding: 8px 17px; border-radius: 7px; color: #9aa9bc !important; }
+    div[role="radiogroup"] label:has(input:checked) { background: #29424b; color: #eaf5f3 !important; }
+    div[role="radiogroup"] label:has(input:checked) p { color: #eaf5f3 !important; font-weight: 700; }
+    .stButton > button {
+        background: #172637; border: 1px solid #30445a; color: #eaf0f7;
+        border-radius: 9px; font-weight: 650;
+    }
+    .stButton > button:hover { border-color: #8bd3c7; color: #a9e3d9; }
+    .stButton > button[kind="primary"] { background: #8bd3c7; color: #0b1820; }
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        background: #111c2c !important; border: 1px solid #2b3a50 !important; border-radius: 9px !important;
+    }
+    [data-testid="stPlotlyChart"] {
+        background: linear-gradient(180deg, rgba(17,27,42,.96), rgba(13,21,34,.98));
+        border: 1px solid #26364b; border-radius: 15px; padding: 8px 8px 0;
+        box-shadow: 0 12px 30px rgba(0,0,0,.16);
+    }
+    [data-testid="stDataFrame"] {
+        border: 1px solid #26364b; border-radius: 12px; overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0,0,0,.12);
+    }
+    [data-testid="stAlert"] { border-radius: 10px; }
+    [data-testid="stFileUploader"] { background: #111c2c; border-color: #34485e; border-radius: 11px; }
+    @media (max-width: 900px) {
+        .main .block-container { padding: 1rem .85rem 2rem; }
+        .nova-hero { padding: 20px; min-height: auto; }
+        .nova-balance { font-size: 34px; }
+        div[role="radiogroup"] { width: 100%; overflow-x: auto; }
+        div[role="radiogroup"] label { padding: 7px 10px; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -845,31 +950,30 @@ if page == "Overview":
                 hovertemplate="%{x|%d %b %Y}<br>%{y:,.2f} €<extra></extra>",
             )
         )
-        
         y_min = float(chart_data[["value", "invested"]].min().min())
         y_max = float(chart_data[["value", "invested"]].max().max())
-        pad = (y_max - y_min) * 0.08 if y_max != y_min else y_max * 0.05
-
+        y_pad = (y_max - y_min) * 0.10 if y_max != y_min else max(abs(y_max) * 0.05, 1.0)
         fig.update_layout(
             template="plotly_dark",
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
+            autosize=True,
             height=390,
-            margin=dict(l=12, r=20, t=18, b=12),
+            margin=dict(l=12, r=20, t=25, b=12),
             hovermode="x unified",
-            font=dict(family="Manrope", color="#91a5a0"),
-            legend=dict(orientation="h", y=1.12, x=0),
-            xaxis=dict(showgrid=False),
+            font=dict(family="Manrope", color="#91a0b5"),
+            legend=dict(orientation="h", y=1.10, x=0),
+            xaxis=dict(showgrid=False, fixedrange=True),
             yaxis=dict(
-                showgrid=True,
-                gridcolor="#203038",
-                tickprefix="€ ",
-                tickformat=",.0f",
-                range=[y_min - pad, y_max + pad],
-                autorange=False
+                showgrid=True, gridcolor="#26364b", tickprefix="€ ", tickformat=",.0f",
+                range=[y_min - y_pad, y_max + y_pad], autorange=False, fixedrange=True,
             ),
         )
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(
+            fig, use_container_width=True,
+            config={"displayModeBar": False, "responsive": True, "scrollZoom": False},
+            key="nova_portfolio_evolution_v2",
+        )
     else:
         st.info("Todavía no hay histórico suficiente para mostrar la evolución.")
 
