@@ -63,6 +63,11 @@ st.markdown(
     .stButton > button[kind="primary"] { background:#3d66d6; border-color:#5b82ee; }
     [data-baseweb="select"] > div, [data-testid="stFileUploader"] section, [data-testid="stExpander"] details { background:#1b2940; color:var(--ink); }
     [data-baseweb="select"] div, [data-baseweb="select"] svg, [data-testid="stExpander"] summary, [data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span { color:var(--ink); fill:var(--ink); }
+    .full { overflow-x:auto; }
+    .full table { width:100%; border-collapse:collapse; font-size:13px; color:var(--ink); }
+    .full th { color:var(--muted); font-weight:600; text-align:right; padding:8px 8px; border:0; border-bottom:1px solid var(--line); }
+    .full td { text-align:right; padding:11px 8px; white-space:nowrap; border:0; border-bottom:1px solid var(--line); }
+    .full th:first-child, .full td:first-child { text-align:left; white-space:normal; }
     @media(max-width:900px) { .block-container { padding:1.2rem .9rem 2rem; } .summary { padding:22px; } }
     </style>
     """,
@@ -482,12 +487,13 @@ body{margin:0;font-family:Figtree,sans-serif;color:#f1f5fb;font-variant-numeric:
  background:radial-gradient(circle at 22% 50%,#26427a 0,#172236 48%,#131d30 100%)}
 h2{margin:0;font-size:20px}.sub{color:#a9b6ca;font-size:13px;margin-top:4px}
 .wrap{display:flex;flex-wrap:wrap;gap:36px;align-items:center;margin-top:14px}
-svg{flex:1 1 300px;max-width:400px;margin:auto;overflow:visible}
+svg{flex:1 1 260px;max-width:350px;margin:auto;overflow:visible}
 circle.seg{fill:none;stroke-width:30;cursor:pointer;transition:stroke-width .2s,opacity .2s,filter .2s}
-ul{flex:1 1 320px;list-style:none;margin:0;padding:0 6px 0 0;max-height:400px;overflow:auto}
+ul{flex:2 1 420px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;list-style:none;margin:0;padding:0}
+@media(max-width:560px){ul{grid-template-columns:1fr}}
 li{padding:11px 14px;border-radius:12px;cursor:pointer;transition:background .2s,opacity .2s}
 li div{display:flex;align-items:center;gap:10px;font-size:14px}
-li span{flex:1}li i{width:11px;height:11px;border-radius:4px}li b{font-size:16px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}li i{width:11px;height:11px;border-radius:4px}li b{font-size:16px}
 li small{display:block;margin:3px 0 0 21px;color:#a9b6ca;font-size:12px}
 .dim{opacity:.3}li.on{background:#ffffff14}circle.seg.on{stroke-width:42}
 text{text-anchor:middle;fill:#f1f5fb}
@@ -539,7 +545,15 @@ def fund_ring(data):
         for i, (f, v) in enumerate(zip(data["fund"], data["valor_actual"]))
     ]
     payload = json.dumps({"total": eur(total, dec=0), "items": items}).replace("<", "\\u003c")
-    components.html(RING_HTML.replace("__DATA__", payload), height=545, scrolling=True)
+    height = max(550, 150 + (len(items) + 1) // 2 * 76)
+    components.html(RING_HTML.replace("__DATA__", payload), height=height, scrolling=True)
+
+
+def full_table(data, formats, signed):
+    """Tabla HTML que se muestra entera, sin desplazamiento interno."""
+    data = data.assign(Fondo=data["Fondo"].map(lambda x: escape(str(x))))
+    styled = data.style.format(formats, na_rep="—").map(color_signed, subset=signed).hide(axis="index")
+    st.html(f"<div class='full'>{styled.to_html()}</div>")
 
 
 def header(title, sub):
@@ -654,8 +668,16 @@ elif page == "Cartera":
             pos[c] = pos["fund"].map(extra[c])
         show = pos[["fund", "medio", "Precio VL", "valor_actual", "invertido", "beneficio", "rentabilidad", "peso", "fecha", "Días actualización", *moves]]
         show.columns = ["Fondo", "VL medio compra", "VL actual", "Valor", "Aportado", "Resultado", "Rentabilidad", "Peso", "Fecha último VL", "Días sin actualizar", *moves]
-        table(show, {"VL medio compra": lambda v: eur(v, dec=3), "VL actual": lambda v: eur(v, dec=3), "Valor": eur, "Aportado": eur, "Resultado": lambda v: eur(v, True), "Rentabilidad": pct,
-                     "Peso": "{:.1f}%", **{c: pct for c in moves}}, ["Resultado", "Rentabilidad", *moves])
+        with st.container(border=True):
+            card_title("Posiciones")
+            full_table(show[["Fondo", "Aportado", "Valor", "Resultado", "Rentabilidad", "Peso"]],
+                       {"Aportado": eur, "Valor": eur, "Resultado": lambda v: eur(v, True),
+                        "Rentabilidad": pct, "Peso": "{:.1f}%"}, ["Resultado", "Rentabilidad"])
+        with st.container(border=True):
+            card_title("Valor liquidativo y evolución")
+            full_table(show[["Fondo", "VL medio compra", "VL actual", "Fecha último VL", "Días sin actualizar", *moves]],
+                       {"VL medio compra": lambda v: eur(v, dec=3), "VL actual": lambda v: eur(v, dec=3),
+                        **{c: pct for c in moves}}, moves)
 
         with st.container(border=True):
             selected = st.selectbox("Ver detalle de un fondo", pos["fund"].tolist(), key="nova_fund")
