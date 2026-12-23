@@ -1159,8 +1159,8 @@ elif page == "Portfolio":
             use_container_width=True,
             hide_index=True,
             column_config={
-                "VL medio compra (€)": st.column_config.NumberColumn(format="%.4f €"),
-                "VL actual (€)": st.column_config.NumberColumn(format="%.4f €"),
+                "VL medio compra (€)": st.column_config.NumberColumn(width="small", format="%.3f"),
+                "VL actual (€)": st.column_config.NumberColumn(width="small", format="%.3f"),
                 "Valor actual (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Aportado (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Resultado (€)": st.column_config.NumberColumn(format="%.2f €"),
@@ -1193,8 +1193,8 @@ elif page == "Portfolio":
         selected_date_text = pd.to_datetime(selected_date, dayfirst=True).strftime("%d/%m/%Y") if pd.notna(selected_date) else "Sin histórico"
         selected_current_vl = row.get("Precio VL", np.nan)
         selected_purchase_vl = row.get("VL compra medio", np.nan)
-        selected_purchase_text = f"{selected_purchase_vl:,.4f} €" if pd.notna(selected_purchase_vl) else "Sin datos"
-        selected_current_text = f"{selected_current_vl:,.4f} €" if pd.notna(selected_current_vl) else "Sin datos"
+        selected_purchase_text = f"{selected_purchase_vl:,.3f} €" if pd.notna(selected_purchase_vl) else "Sin datos"
+        selected_current_text = f"{selected_current_vl:,.3f} €" if pd.notna(selected_current_vl) else "Sin datos"
         st.markdown(
             f"<div class='nova-panel' style='margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px'>"
             f"<div><div class='nova-panel-label'>VL MEDIO DE COMPRA</div><div style='font-size:19px;font-weight:800;color:#edf5f2;margin-top:7px'>{selected_purchase_text}</div></div>"
