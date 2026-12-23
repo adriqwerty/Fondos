@@ -1159,8 +1159,8 @@ elif page == "Portfolio":
             use_container_width=True,
             hide_index=True,
             column_config={
-                "VL medio compra (€)": st.column_config.NumberColumn(width="small", format="%.3f"),
-                "VL actual (€)": st.column_config.NumberColumn(width="small", format="%.3f"),
+                "VL medio compra (€)": st.column_config.NumberColumn(width="small", format="%.3f €"),
+                "VL actual (€)": st.column_config.NumberColumn(width="small", format="%.3f €"),
                 "Valor actual (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Aportado (€)": st.column_config.NumberColumn(format="%.2f €"),
                 "Resultado (€)": st.column_config.NumberColumn(format="%.2f €"),
