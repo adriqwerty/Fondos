@@ -720,12 +720,9 @@ if page == "Resumen":
     )
     st.markdown(
         f"<div class='summary'><div><small>Valor de la cartera</small><div class='big'>{eur(total_value)}</div>"
-        f"<small>Aportado: {eur(total_invested)}</small></div><div class='facts'>{facts}</div></div>",
+        f"<small>Aportado: {eur(total_invested)} · {len(resumen)} fondos</small></div><div class='facts'>{facts}</div></div>",
         unsafe_allow_html=True,
     )
-
-    stats([("Patrimonio", eur(total_value), ""), ("Capital aportado", eur(total_invested), ""),
-           ("Rentabilidad", pct(total_return), tone(total_return)), ("Posiciones", len(resumen), "")])
 
     main_col, side_col = st.columns([2.1, 1], gap="medium")
     with main_col, st.container(border=True):
