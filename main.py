@@ -765,7 +765,7 @@ if page == "Resumen":
     )
 
     main_col, side_col = st.columns([2.1, 1], gap="medium")
-    with main_col, st.container(border=True):
+    with main_col, st.container(border=True, height=560):
         card_title("Evolución")
         view = st.radio("Ver", ["Valor y aportado", "Solo beneficio"], horizontal=True,
                         label_visibility="collapsed", key="nova_evolution_view")
@@ -789,8 +789,8 @@ if page == "Resumen":
                 fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado", line=dict(color=MUTED, width=1.5, dash="dot"))
             fig.update_traces(hovertemplate="%{y:,.2f} €")
             fig.update_layout(hovermode="x unified")
-            plot(fig, 360, "evolution")
-    with side_col, st.container(border=True):
+            plot(fig, 370, "evolution")
+    with side_col, st.container(border=True, height=560):
         card_title("Distribución")
         mix = resumen[resumen["valor_actual"] > 0].sort_values("valor_actual", ascending=False)
         rows = ""
@@ -799,8 +799,7 @@ if page == "Resumen":
             rows += (f"<div class='row'><div><span>{escape(str(r['fund']))}</span><b>{w:.1f}%</b></div>"
                      f"<div><span>{eur(r['valor_actual'])}</span></div>"
                      f"<i style='width:{w:.1f}%'></i></div>")
-        with st.container(height=405, border=False):
-            st.markdown(rows or "Sin posiciones todavía.", unsafe_allow_html=True)
+        st.markdown(rows or "Sin posiciones todavía.", unsafe_allow_html=True)
 
 # ==========================================================
 # CARTERA
