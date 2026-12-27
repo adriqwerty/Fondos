@@ -662,6 +662,46 @@ def positions_table(pos):
     html_table(rows, cols, "value")
 
 
+def calendar_table(monthly):
+    months = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
+
+    def cell(p, e, total=False):
+        css = "total " if total else ""
+        if pd.isna(p) and pd.isna(e):
+            return f"<td class='{css}empty'>—</td>"
+        return f"<td class='{css}{tone(e)}'><b>{pct(p)}</b><small>{eur(e, True)}</small></td>"
+
+    rows = ""
+    for year in sorted(monthly["year"].unique(), reverse=True):
+        data = monthly[monthly["year"] == year].set_index("month")
+        cells = "".join(
+            cell(data.at[m, "pct"], data.at[m, "eur"]) if m in data.index else cell(np.nan, np.nan)
+            for m in range(1, 13)
+        )
+        year_pct = ((1 + data["pct"] / 100).prod(min_count=1) - 1) * 100
+        rows += f"<tr><th>{int(year)}</th>{cells}{cell(year_pct, data['eur'].sum(), True)}</tr>"
+
+    head = "".join(f"<th>{m}</th>" for m in months)
+    html = f"""
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+    body{{margin:0;font-family:Figtree,sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}}
+    .card{{box-sizing:border-box;padding:20px;border-radius:20px;border:1px solid #2c3a52;background:#141f33}}
+    h2{{margin:0 0 8px;font-size:17px}}.scroll{{overflow-x:auto}}
+    table{{width:100%;border-collapse:separate;border-spacing:4px 6px}}
+    th{{font-size:12px;font-weight:500;color:#8fa0ba;text-align:center}}
+    tbody th{{font-size:14px;font-weight:800;color:#f1f5fb;text-align:left;padding-right:6px}}
+    td{{text-align:center;height:56px;padding:0 4px;border-radius:12px;background:#1a2740;white-space:nowrap}}
+    td b{{display:block;font-size:13px}}td small{{display:block;font-size:11px;opacity:.85}}
+    td.up{{color:#52d6a0;background:#52d6a01c}}td.down{{color:#ff8793;background:#ff87931c}}
+    td.empty{{color:#566480}}td.total{{border:1px solid #4a639b}}
+    </style>
+    <div class="card"><h2>Calendario de rentabilidad</h2><div class="scroll">
+    <table><thead><tr><th></th>{head}<th>Año</th></tr></thead><tbody>{rows}</tbody></table></div></div>
+    """
+    components.html(html, height=125 + monthly["year"].nunique() * 62, scrolling=True)
+
+
 def header(title, sub):
     st.markdown(f"<h1 class='title'>{title}</h1><div class='sub'>{sub}</div>", unsafe_allow_html=True)
 
@@ -727,6 +767,8 @@ if page == "Resumen":
     main_col, side_col = st.columns([2.1, 1], gap="medium")
     with main_col, st.container(border=True):
         card_title("Evolución")
+        view = st.radio("Ver", ["Valor y aportado", "Solo beneficio"], horizontal=True,
+                        label_visibility="collapsed", key="nova_evolution_view")
         periods = {"90 días": 3, "6 meses": 6, "12 meses": 12, "Año actual": "ytd", "Todo": None}
         period = st.radio("Periodo", list(periods), index=4, horizontal=True, label_visibility="collapsed")
         if portfolio.empty:
@@ -738,8 +780,13 @@ if page == "Resumen":
             elif periods[period]:
                 data = data[data["date"] >= data["date"].max() - pd.DateOffset(months=periods[period])]
             fig = go.Figure()
-            fig.add_scatter(x=data["date"], y=data["value"], name="Valor", line=dict(color=ACCENT, width=2.8))
-            fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado", line=dict(color=MUTED, width=1.5, dash="dot"))
+            if view == "Solo beneficio":
+                fig.add_scatter(x=data["date"], y=data["profit"], name="Beneficio", fill="tozeroy",
+                                line=dict(color=UP, width=2.6), fillcolor="rgba(82,214,160,.14)")
+                fig.add_hline(y=0, line_color=MUTED, line_width=1)
+            else:
+                fig.add_scatter(x=data["date"], y=data["value"], name="Valor", line=dict(color=ACCENT, width=2.8))
+                fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado", line=dict(color=MUTED, width=1.5, dash="dot"))
             fig.update_traces(hovertemplate="%{y:,.2f} €")
             fig.update_layout(hovermode="x unified")
             plot(fig, 360, "evolution")
@@ -835,15 +882,7 @@ elif page == "Análisis":
             fig.update_layout(coloraxis_showscale=False)
             plot(fig, 420, "treemap")
 
-        with st.container(border=True):
-            card_title("Calendario de rentabilidad")
-            names = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
-            cal = monthly.pivot(index="year", columns="month", values="pct").reindex(columns=range(1, 13))
-            cal.columns = names
-            cal["Año"] = ((1 + cal[names] / 100).prod(axis=1, min_count=1) - 1) * 100
-            cal = cal.sort_index(ascending=False).rename_axis("Ejercicio").reset_index()
-            cols = names + ["Año"]
-            table(cal, {c: pct for c in cols}, cols)
+        calendar_table(monthly)
 
         fund_ring(tree.sort_values("valor_actual", ascending=False))
 
