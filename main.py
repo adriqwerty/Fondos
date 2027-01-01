@@ -788,27 +788,44 @@ if page == "Resumen":
                 data = data[data["date"].dt.year == data["date"].max().year]
             elif periods[period]:
                 data = data[data["date"] >= data["date"].max() - pd.DateOffset(months=periods[period])]
-            fig = go.Figure()
             col = "profit" if view == "Solo beneficio" else "value"
-            color, rgb = (UP, "82,214,160") if col == "profit" else (ACCENT, "122,162,255")
-            fig.add_scatter(
-                x=data["date"], y=data[col], name="Beneficio" if col == "profit" else "Valor",
-                line=dict(color=color, width=2.5), fill="tozeroy",
-                fillgradient=dict(type="vertical", colorscale=[[0, f"rgba({rgb},0)"], [1, f"rgba({rgb},.35)"]]),
-            )
-            if col == "value":
-                fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado",
-                                line=dict(color=MUTED, width=1.5, dash="dot"))
-            fig.add_scatter(x=data["date"].tail(1), y=data[col].tail(1), mode="markers", showlegend=False,
-                            marker=dict(size=10, color=color, line=dict(color="#fff", width=2)), hoverinfo="skip")
-            fig.update_traces(hovertemplate="%{y:,.2f} €", selector=dict(mode="lines"))
-            series = data[[col, "invested"]] if col == "value" else data[[col]]
-            low, high = series.min().min(), series.max().max()
-            margin = (high - low) * 0.12 or 1
-            fig.update_yaxes(range=[low - margin, high + margin], ticksuffix=" €", tickformat=",.0f")
-            fig.update_xaxes(showspikes=True, spikecolor=MUTED, spikethickness=1, spikedash="dot")
-            fig.update_layout(hovermode="x unified", hoverlabel=dict(bgcolor="#172236", bordercolor="#2c3a52"))
-            plot(fig, 370, "evolution")
+            datos = json.dumps({
+                "fechas": data["date"].dt.strftime("%d/%m/%Y").tolist(),
+                "principal": data[col].round(2).tolist(),
+                "aportado": data["invested"].round(2).tolist() if col == "value" else None,
+                "color": "82,214,160" if col == "profit" else "122,162,255",
+            })
+            grafica = """
+<div style="font-family:sans-serif;color:#f1f5fb">
+<div id="v" style="font-size:28px;font-weight:700"></div>
+<div id="f" style="font-size:12px;color:#8fa0ba"></div>
+<div id="g" style="height:310px"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+const D=__D__, c=a=>`rgba(${D.color},${a})`;
+const eur=n=>n.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+const ver=i=>{v.textContent=eur(D.principal[i]);f.textContent=D.fechas[i]};
+const chart=echarts.init(g);
+const series=[{type:"line",data:D.principal,smooth:.3,showSymbol:false,symbolSize:11,
+  itemStyle:{color:c(1),borderColor:"#fff",borderWidth:2},
+  lineStyle:{width:3,color:c(1),shadowColor:c(.7),shadowBlur:14},
+  areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:c(.4)},{offset:1,color:c(0)}])}}];
+if(D.aportado) series.push({type:"line",data:D.aportado,showSymbol:false,
+  lineStyle:{type:"dashed",width:1.5,color:"#8fa0ba"},itemStyle:{color:"#8fa0ba"}});
+chart.setOption({animationDuration:1600,animationEasing:"cubicOut",
+  grid:{left:0,right:8,top:16,bottom:0,containLabel:true},
+  tooltip:{trigger:"axis",showContent:false,transitionDuration:.4,
+    axisPointer:{animation:true,animationDurationUpdate:250,lineStyle:{color:c(.6)}}},
+  xAxis:{type:"category",data:D.fechas,boundaryGap:false,axisLine:{show:false},axisTick:{show:false},axisLabel:{color:"#8fa0ba"}},
+  yAxis:{type:"value",scale:true,splitLine:{lineStyle:{color:"#2c3a5280"}},axisLabel:{color:"#8fa0ba"}},
+  series});
+const ultimo=D.fechas.length-1; ver(ultimo);
+chart.on("updateAxisPointer",e=>{const a=e.axesInfo[0]; if(a) ver(a.value)});
+chart.getZr().on("globalout",()=>ver(ultimo));
+addEventListener("resize",()=>chart.resize());
+</script>
+"""
+            components.html(grafica.replace("__D__", datos), height=380)
     with side_col, st.container(border=True, height=560):
         card_title("Distribución")
         mix = resumen[resumen["valor_actual"] > 0].sort_values("valor_actual", ascending=False)
