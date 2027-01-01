@@ -789,15 +789,25 @@ if page == "Resumen":
             elif periods[period]:
                 data = data[data["date"] >= data["date"].max() - pd.DateOffset(months=periods[period])]
             fig = go.Figure()
-            if view == "Solo beneficio":
-                fig.add_scatter(x=data["date"], y=data["profit"], name="Beneficio", fill="tozeroy",
-                                line=dict(color=UP, width=2.6), fillcolor="rgba(82,214,160,.14)")
-                fig.add_hline(y=0, line_color=MUTED, line_width=1)
-            else:
-                fig.add_scatter(x=data["date"], y=data["value"], name="Valor", line=dict(color=ACCENT, width=2.8))
-                fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado", line=dict(color=MUTED, width=1.5, dash="dot"))
-            fig.update_traces(hovertemplate="%{y:,.2f} €")
-            fig.update_layout(hovermode="x unified")
+            col = "profit" if view == "Solo beneficio" else "value"
+            color, rgb = (UP, "82,214,160") if col == "profit" else (ACCENT, "122,162,255")
+            fig.add_scatter(
+                x=data["date"], y=data[col], name="Beneficio" if col == "profit" else "Valor",
+                line=dict(color=color, width=2.5), fill="tozeroy",
+                fillgradient=dict(type="vertical", colorscale=[[0, f"rgba({rgb},0)"], [1, f"rgba({rgb},.35)"]]),
+            )
+            if col == "value":
+                fig.add_scatter(x=data["date"], y=data["invested"], name="Aportado",
+                                line=dict(color=MUTED, width=1.5, dash="dot"))
+            fig.add_scatter(x=data["date"].tail(1), y=data[col].tail(1), mode="markers", showlegend=False,
+                            marker=dict(size=10, color=color, line=dict(color="#fff", width=2)), hoverinfo="skip")
+            fig.update_traces(hovertemplate="%{y:,.2f} €", selector=dict(mode="lines"))
+            series = data[[col, "invested"]] if col == "value" else data[[col]]
+            low, high = series.min().min(), series.max().max()
+            margin = (high - low) * 0.12 or 1
+            fig.update_yaxes(range=[low - margin, high + margin], ticksuffix=" €", tickformat=",.0f")
+            fig.update_xaxes(showspikes=True, spikecolor=MUTED, spikethickness=1, spikedash="dot")
+            fig.update_layout(hovermode="x unified", hoverlabel=dict(bgcolor="#172236", bordercolor="#2c3a52"))
             plot(fig, 370, "evolution")
     with side_col, st.container(border=True, height=560):
         card_title("Distribución")
