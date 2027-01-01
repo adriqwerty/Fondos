@@ -635,11 +635,7 @@ def html_table(rows, cols, key, search=True):
     html = TABLE_HTML.replace("__COLS__", json.dumps(cols)).replace("__KEY__", key).replace("__DATA__", data)
     if not search:
         html = html.replace('<div class="bar">', '<div class="bar" style="display:none">')
-        components.html(
-        html,
-        height=190 + len(rows) * 72,
-        scrolling=False
-        )
+    components.html(html, height=145 + len(rows) * 66, scrolling=True)
 
 
 def movements_table(tx):
@@ -949,7 +945,6 @@ elif page == "Cartera":
         for c in moves + ["Días actualización"]:
             pos[c] = pos["fund"].map(extra[c])
         positions_table(pos)
-        st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
 
         with st.container(border=True):
             selected = st.selectbox("Ver detalle de un fondo", pos["fund"].tolist(), key="nova_fund")
