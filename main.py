@@ -946,7 +946,7 @@ elif page == "Cartera":
             pos[c] = pos["fund"].map(extra[c])
         positions_table(pos)
         st.markdown(
-            "<div style='height:24px;'></div>",
+            "<div style='height:50px;'></div>",
             unsafe_allow_html=True
         )
 
