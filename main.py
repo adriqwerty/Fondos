@@ -900,7 +900,7 @@ D.forEach((d,i)=>{
     <div class="d">${d.w.toFixed(1).replace(".",",")}%<div class="r" style="color:${d.up?"#52d6a0":"#ff8793"}">${d.r}</div></div>
     <div class="b"><i></i></div>`;
   f.querySelector(".n").textContent=d.n; l.appendChild(f);
-  setTimeout(()=>f.querySelector("i").style.width=d.w/max*100+"%",100+i*40);
+  setTimeout(()=>f.querySelector("i").style.width=d.w+"%",100+i*40);
 });
 if(!D.length) l.textContent="Sin posiciones todavía.";
 </script>
