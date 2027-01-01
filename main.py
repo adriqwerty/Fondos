@@ -792,7 +792,6 @@ body{margin:0;font-family:sans-serif;color:#fff;font-variant-numeric:tabular-num
     <div><div class="lab">Valor de la cartera</div><div id="t"></div><div class="lab" id="s"></div></div>
     <div id="f"></div>
   </div>
-  <div id="g"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
@@ -807,17 +806,7 @@ D.facts.forEach(([nombre,v,p])=>{
   k.innerHTML=`<div class="lab">${nombre}</div><b></b><span>${v<0?"▼":"▲"} ${p}</span>`;
   f.appendChild(k); contar(k.querySelector("b"),v,true);
 });
-const chart=echarts.init(g);
-chart.setOption({animationDuration:1800,
-  grid:{left:0,right:0,top:8,bottom:0},
-  tooltip:{trigger:"axis",confine:true,backgroundColor:"#172236",borderColor:"#4a639b",textStyle:{color:"#fff"},
-    formatter:p=>`${p[0].name}<br><b>${eur(p[0].value)}</b>`},
-  xAxis:{type:"category",data:D.fechas,show:false,boundaryGap:false},
-  yAxis:{type:"value",show:false,min:"dataMin",max:"dataMax"},
-  series:[{type:"line",data:D.valores,smooth:.3,showSymbol:false,
-    lineStyle:{width:2.5,color:"#7aa2ff",shadowColor:"#7aa2ff",shadowBlur:12},
-    areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:"#7aa2ff55"},{offset:1,color:"#7aa2ff00"}])}}]});
-const ajustar=()=>{chart.resize();try{window.frameElement.style.height=c.offsetHeight+2+"px"}catch(e){}};
+const ajustar=()=>{try{window.frameElement.style.height=c.offsetHeight+2+"px"}catch(e){}};
 new ResizeObserver(ajustar).observe(c);
 </script>
 """
