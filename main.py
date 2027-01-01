@@ -774,18 +774,25 @@ if page == "Resumen":
     cabecera = """
 <style>
 body{margin:0;font-family:sans-serif;color:#fff;font-variant-numeric:tabular-nums}
-#c{position:relative;overflow:hidden;border-radius:22px;border:1px solid #33456e;background:linear-gradient(135deg,#1d2f5c,#141d33 60%,#12202f)}
+#c{position:relative;overflow:hidden;box-sizing:border-box;height:240px;display:flex;flex-direction:column;justify-content:center;border-radius:22px;border:1px solid #33456e;background:linear-gradient(135deg,#1d2f5c,#141d33 60%,#12202f)}
 #c:before{content:"";position:absolute;width:420px;height:420px;left:-120px;top:-220px;border-radius:50%;background:radial-gradient(#4f7dff66,transparent 70%);animation:luz 9s ease-in-out infinite alternate}
 @keyframes luz{to{transform:translate(260px,60px)}}
-.top{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:24px 28px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:0 28px}
 .lab{font-size:13px;color:#a9b6ca}
-#t{font-size:clamp(36px,5vw,54px);font-weight:800;letter-spacing:-.03em;margin:4px 0}
-#f{display:flex;flex-wrap:wrap;gap:12px}
+#t{font-size:clamp(34px,5vw,54px);font-weight:800;letter-spacing:-.03em;margin:4px 0;white-space:nowrap}
+#f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .k{min-width:140px;padding:14px 18px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17;transition:transform .25s,box-shadow .25s,border-color .25s}
 .k:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 10px 26px #0008}
-.k b{display:block;font-size:22px;margin:6px 0;color:var(--c)}
-.k span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--c);background:#ffffff12}
-#g{position:relative;height:90px}
+.k b{display:block;font-size:22px;margin:6px 0;color:var(--c);white-space:nowrap}
+.k span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--c);background:#ffffff12;white-space:nowrap}
+@media(max-width:900px){
+  .top{flex-direction:column;align-items:stretch;gap:14px;padding:0 12px}
+  #f{gap:6px}
+  .k{min-width:0;padding:10px 6px;text-align:center}
+  .k .lab{font-size:11px}
+  .k b{font-size:clamp(12px,3.7vw,20px)}
+  .k span{font-size:11px;padding:2px 6px}
+}
 </style>
 <div id="c">
   <div class="top">
