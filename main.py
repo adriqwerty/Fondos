@@ -777,7 +777,7 @@ body{margin:0;font-family:sans-serif;color:#fff;font-variant-numeric:tabular-num
 #c{position:relative;overflow:hidden;border-radius:22px;border:1px solid #33456e;background:linear-gradient(135deg,#1d2f5c,#141d33 60%,#12202f)}
 #c:before{content:"";position:absolute;width:420px;height:420px;left:-120px;top:-220px;border-radius:50%;background:radial-gradient(#4f7dff66,transparent 70%);animation:luz 9s ease-in-out infinite alternate}
 @keyframes luz{to{transform:translate(260px,60px)}}
-.top{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:24px 28px 6px}
+.top{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:24px 28px}
 .lab{font-size:13px;color:#a9b6ca}
 #t{font-size:clamp(36px,5vw,54px);font-weight:800;letter-spacing:-.03em;margin:4px 0}
 #f{display:flex;flex-wrap:wrap;gap:12px}
