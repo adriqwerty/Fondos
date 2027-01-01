@@ -973,9 +973,8 @@ chart.on("mouseover",p=>{
   z.style.transition="none"; caja(r.x,r.y,r.width,r.height); z.offsetWidth; z.style.transition="all .25s cubic-bezier(.2,.9,.3,1.2)";
   z.style.background=p.data.itemStyle.color;
   z.innerHTML=`<div style="font-size:14px;font-weight:600">${p.name}</div><div style="font-size:24px;font-weight:700;margin:6px 0">${p.data.rent}</div><div style="font-size:15px">${p.data.importe}</div><div style="font-size:12px;opacity:.8">Peso ${p.data.peso}</div>`;
-  const W=Math.max(r.width*1.15,190), H=Math.max(r.height*1.15,140);
-  const dentro=(v,max)=>Math.min(Math.max(v,0),max);
-  caja(dentro(r.x+r.width/2-W/2,g.clientWidth-W), dentro(r.y+r.height/2-H/2,g.clientHeight-H), W, H);
+  const W=Math.min(260,g.clientWidth), H=180;
+  caja((g.clientWidth-W)/2, (g.clientHeight-H)/2, W, H);
   z.style.opacity=1;
 });
 chart.getZr().on("globalout",cerrar);
