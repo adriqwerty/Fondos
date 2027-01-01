@@ -871,13 +871,41 @@ addEventListener("resize",()=>chart.resize());
     with side_col, st.container(border=True, height=560):
         card_title("Distribución")
         mix = resumen[resumen["valor_actual"] > 0].sort_values("valor_actual", ascending=False)
-        rows = ""
-        for _, r in mix.iterrows():
-            w = r["valor_actual"] / mix["valor_actual"].sum() * 100
-            rows += (f"<div class='row'><div><span>{escape(str(r['fund']))}</span><b>{w:.1f}%</b></div>"
-                     f"<div><span>{eur(r['valor_actual'])}</span></div>"
-                     f"<i style='width:{w:.1f}%'></i></div>")
-        st.markdown(rows or "Sin posiciones todavía.", unsafe_allow_html=True)
+        total_mix = mix["valor_actual"].sum()
+        datos = json.dumps([
+            {"n": str(r["fund"]), "w": r["valor_actual"] / total_mix * 100, "v": eur(r["valor_actual"]),
+             "r": pct(r["rentabilidad"]), "up": bool(r["rentabilidad"] >= 0)}
+            for _, r in mix.iterrows()
+        ])
+        lista = """
+<style>
+body{margin:0;font-family:sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}
+#l{height:470px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#2c3a52 transparent}
+.f{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 10px;margin-bottom:6px;border-radius:12px;background:#ffffff08;border:1px solid transparent;transition:transform .2s,background .2s,border-color .2s;animation:entra .5s both}
+.f:hover{transform:translateX(5px);background:#1f2f52;border-color:#4a639b}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+.p{width:26px;height:26px;border-radius:8px;background:#24375c;color:#a9c1ff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.n{font-size:13px;font-weight:600}.v{font-size:11px;color:#8fa0ba;margin-top:2px}
+.d{text-align:right;font-size:14px;font-weight:700}
+.r{font-size:11px;font-weight:700;margin-top:2px}
+.b{grid-column:2/4;height:5px;border-radius:5px;background:#ffffff0d;overflow:hidden}
+.b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3d66d6,#7ae0ff);box-shadow:0 0 10px #7aa2ff;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+</style>
+<div id="l"></div>
+<script>
+const D=__D__, max=Math.max(...D.map(d=>d.w),1);
+D.forEach((d,i)=>{
+  const f=document.createElement("div"); f.className="f"; f.style.animationDelay=i*40+"ms";
+  f.innerHTML=`<div class="p">${i+1}</div><div><div class="n"></div><div class="v">${d.v}</div></div>
+    <div class="d">${d.w.toFixed(1).replace(".",",")}%<div class="r" style="color:${d.up?"#52d6a0":"#ff8793"}">${d.r}</div></div>
+    <div class="b"><i></i></div>`;
+  f.querySelector(".n").textContent=d.n; l.appendChild(f);
+  setTimeout(()=>f.querySelector("i").style.width=d.w/max*100+"%",100+i*40);
+});
+if(!D.length) l.textContent="Sin posiciones todavía.";
+</script>
+"""
+        components.html(lista.replace("__D__", datos), height=475)
 
 # ==========================================================
 # CARTERA
