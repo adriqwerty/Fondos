@@ -931,7 +931,7 @@ chart.setOption({animationDuration:1200,animationEasing:"cubicOut",animationDela
 addEventListener("resize",()=>chart.resize());
 </script>
 """
-            components.html(barras.replace("__D__", datos), height=460)
+            components.html(barras.replace("__D__", datos), height=360)
         with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
             total = tree["valor_actual"].sum()
