@@ -122,11 +122,20 @@ with st.sidebar:
     usuario = st.selectbox("Cartera", list(SHEETS_MAP), key="nova_portfolio_context")
     st.divider()
     if st.button("🔄 Actualizar cotizaciones", use_container_width=True, type="primary"):
+        import io, contextlib, traceback
+        registro = io.StringIO()
         with st.spinner("Conectando con mercados..."):
-            actualizar_valores()
-        st.success("Datos actualizados")
+            try:
+                with contextlib.redirect_stdout(registro):
+                    actualizar_valores()
+            except Exception:
+                registro.write(traceback.format_exc())
+        st.session_state["registro"] = registro.getvalue()
         st.cache_data.clear()
         st.rerun()
+
+    if "registro" in st.session_state:
+        st.code(st.session_state["registro"] or "El script no ha escrito nada")
 
     with st.expander("Importar órdenes (CSV)"):
         archivo_csv = st.file_uploader("Subir CSV", type=["csv"], label_visibility="collapsed", key="uploader_csv")
