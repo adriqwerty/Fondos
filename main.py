@@ -949,21 +949,37 @@ addEventListener("resize",()=>chart.resize());
                 for _, r in tree.iterrows()
             ])
             mapa = r"""
-<div id="g" style="height:460px;font-family:sans-serif"></div>
+<div style="position:relative;font-family:sans-serif">
+  <div id="g" style="height:600px"></div>
+  <div id="z" style="position:absolute;pointer-events:none;opacity:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;color:#fff;border-radius:14px;border:2px solid #ffffff55;box-shadow:0 14px 36px #000c;transition:all .25s cubic-bezier(.2,.9,.3,1.2)"></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
 const chart=echarts.init(g);
 const texto=p=>p.data.share>=3.5?`${p.name}\n${p.data.rent}`:`{s|${p.name}}\n{s|${p.data.rent}}`;
 chart.setOption({animationDuration:1200,
-  tooltip:{confine:true,backgroundColor:"rgba(23,34,54,.95)",borderColor:"#4a639b",textStyle:{color:"#fff"},
-    extraCssText:"border-radius:12px",
-    formatter:p=>p.data&&p.data.importe?`${p.name}<br><b style="font-size:18px">${p.data.importe}</b><br>Peso ${p.data.peso} · ${p.data.rent}`:""},
   series:[{type:"treemap",data:__D__,left:0,right:0,top:0,bottom:0,roam:false,nodeClick:false,breadcrumb:{show:false},
     levels:[{itemStyle:{borderColor:"transparent",borderWidth:0,gapWidth:4}}],
     itemStyle:{borderRadius:8},
-    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"break",formatter:texto,rich:{s:{fontSize:9,lineHeight:11,color:"#fff"}}},
-    emphasis:{itemStyle:{shadowBlur:18,shadowColor:"#000a"}}}]});
-addEventListener("resize",()=>chart.resize());
+    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"break",formatter:texto,rich:{s:{fontSize:9,lineHeight:11,color:"#fff"}}}}]});
+const caja=(x,y,w,h)=>Object.assign(z.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});
+let actual=null;
+const cerrar=()=>{actual=null;z.style.opacity=0};
+chart.on("mouseover",p=>{
+  if(!p.data||!p.data.importe){cerrar();return}
+  if(actual===p.dataIndex) return;
+  actual=p.dataIndex;
+  const r=chart.getModel().getSeriesByIndex(0).getData().getItemLayout(p.dataIndex);
+  z.style.transition="none"; caja(r.x,r.y,r.width,r.height); z.offsetWidth; z.style.transition="all .25s cubic-bezier(.2,.9,.3,1.2)";
+  z.style.background=p.data.itemStyle.color;
+  z.innerHTML=`<div style="font-size:14px;font-weight:600">${p.name}</div><div style="font-size:24px;font-weight:700;margin:6px 0">${p.data.rent}</div><div style="font-size:15px">${p.data.importe}</div><div style="font-size:12px;opacity:.8">Peso ${p.data.peso}</div>`;
+  const W=Math.max(r.width*1.15,190), H=Math.max(r.height*1.15,140);
+  const dentro=(v,max)=>Math.min(Math.max(v,0),max);
+  caja(dentro(r.x+r.width/2-W/2,g.clientWidth-W), dentro(r.y+r.height/2-H/2,g.clientHeight-H), W, H);
+  z.style.opacity=1;
+});
+chart.getZr().on("globalout",cerrar);
+addEventListener("resize",()=>{cerrar();chart.resize()});
 </script>
 """
             components.html(mapa.replace("__D__", datos), height=470)
