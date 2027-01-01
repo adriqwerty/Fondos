@@ -932,7 +932,7 @@ addEventListener("resize",()=>chart.resize());
 </script>
 """
             components.html(barras.replace("__D__", datos), height=350)
-         with right, st.container(border=True, height=800):
+        with right, st.container(border=True, height=800):
             card_title("Peso y resultado por fondo")
             total = tree["valor_actual"].sum()
 
