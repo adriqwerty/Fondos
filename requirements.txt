@@ -4,7 +4,7 @@ beautifulsoup4
 lxml
 gspread
 plotly
-
+fundly[pandas]
 
 streamlit==1.59.1
 pandas>=2.2.0,<3.0.0
