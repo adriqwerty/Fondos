@@ -9,7 +9,7 @@ import json
 import streamlit.components.v1 as components
 import numpy as np
 import estilo
-estilo.aplicar()
+#estilo.aplicar()
 # ==========================================================
 # 🌌 NOVA · WEALTH INTELLIGENCE 3.0
 # ==========================================================
