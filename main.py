@@ -945,6 +945,10 @@ elif page == "Cartera":
         for c in moves + ["Días actualización"]:
             pos[c] = pos["fund"].map(extra[c])
         positions_table(pos)
+        st.markdown(
+            "<div style='height:24px;'></div>",
+            unsafe_allow_html=True
+        )
 
         with st.container(border=True):
             selected = st.selectbox("Ver detalle de un fondo", pos["fund"].tolist(), key="nova_fund")
