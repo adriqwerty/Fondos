@@ -779,7 +779,7 @@ if page == "Resumen":
         view = st.radio("Ver", ["Valor y aportado", "Solo beneficio"], horizontal=True,
                         label_visibility="collapsed", key="nova_evolution_view")
         periods = {"90 días": 3, "6 meses": 6, "12 meses": 12, "Año actual": "ytd", "Todo": None}
-        period = st.radio("Periodo", list(periods), index=4, horizontal=True, label_visibility="collapsed")
+        period = st.radio("Periodo", list(periods), index=0, horizontal=True, label_visibility="collapsed")
         if portfolio.empty:
             st.info("Aún no hay histórico. Importa órdenes o actualiza las cotizaciones.")
         else:
