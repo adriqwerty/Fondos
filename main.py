@@ -759,19 +759,69 @@ page = st.radio("Sección", ["Resumen", "Cartera", "Análisis", "Movimientos"], 
 
 if page == "Resumen":
     header(f"Hola, {usuario}", f"Situación de tu cartera a {asof}")
-    facts = "".join(
-        f"<div><small>{label}</small><b class='{tone(v)}'>{eur(v, True)}</b><em class='{tone(v)}'>{pct(p)}</em></div>"
-        for label, v, p in [
+    spark = portfolio.tail(90)
+    datos = json.dumps({
+        "total": round(total_value, 2),
+        "sub": f"Aportado: {eur(total_invested)} · {len(resumen)} fondos",
+        "facts": [[label, round(float(v), 2), pct(p)] for label, v, p in [
             ("Resultado total", total_profit, total_return),
             ("Último día", daily_eur, daily_pct),
             ("Este mes", var_mensual_euros, var_mensual_porcentaje),
-        ]
-    )
-    st.markdown(
-        f"<div class='summary'><div><small>Valor de la cartera</small><div class='big'>{eur(total_value)}</div>"
-        f"<small>Aportado: {eur(total_invested)} · {len(resumen)} fondos</small></div><div class='facts'>{facts}</div></div>",
-        unsafe_allow_html=True,
-    )
+        ]],
+        "fechas": spark["date"].dt.strftime("%d/%m/%Y").tolist(),
+        "valores": spark["value"].round(2).tolist(),
+    })
+    cabecera = """
+<style>
+body{margin:0;font-family:sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#c{position:relative;overflow:hidden;border-radius:22px;border:1px solid #33456e;background:linear-gradient(135deg,#1d2f5c,#141d33 60%,#12202f)}
+#c:before{content:"";position:absolute;width:420px;height:420px;left:-120px;top:-220px;border-radius:50%;background:radial-gradient(#4f7dff66,transparent 70%);animation:luz 9s ease-in-out infinite alternate}
+@keyframes luz{to{transform:translate(260px,60px)}}
+.top{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:24px 28px 6px}
+.lab{font-size:13px;color:#a9b6ca}
+#t{font-size:clamp(36px,5vw,54px);font-weight:800;letter-spacing:-.03em;margin:4px 0}
+#f{display:flex;flex-wrap:wrap;gap:12px}
+.k{min-width:140px;padding:14px 18px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17;transition:transform .25s,box-shadow .25s,border-color .25s}
+.k:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 10px 26px #0008}
+.k b{display:block;font-size:22px;margin:6px 0;color:var(--c)}
+.k span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--c);background:#ffffff12}
+#g{position:relative;height:90px}
+</style>
+<div id="c">
+  <div class="top">
+    <div><div class="lab">Valor de la cartera</div><div id="t"></div><div class="lab" id="s"></div></div>
+    <div id="f"></div>
+  </div>
+  <div id="g"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+const D=__D__;
+const eur=n=>n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"})+" €";
+const contar=(el,fin,signo)=>{let t0;const paso=t=>{t0=t0||t;const a=Math.min((t-t0)/1400,1),v=fin*(1-Math.pow(1-a,3));
+  el.textContent=(signo&&fin>0?"+":"")+eur(v); if(a<1) requestAnimationFrame(paso)}; requestAnimationFrame(paso)};
+s.textContent=D.sub; contar(t,D.total,false);
+D.facts.forEach(([nombre,v,p])=>{
+  const k=document.createElement("div"); k.className="k";
+  k.style.setProperty("--c",v<0?"#ff8793":"#52d6a0");
+  k.innerHTML=`<div class="lab">${nombre}</div><b></b><span>${v<0?"▼":"▲"} ${p}</span>`;
+  f.appendChild(k); contar(k.querySelector("b"),v,true);
+});
+const chart=echarts.init(g);
+chart.setOption({animationDuration:1800,
+  grid:{left:0,right:0,top:8,bottom:0},
+  tooltip:{trigger:"axis",confine:true,backgroundColor:"#172236",borderColor:"#4a639b",textStyle:{color:"#fff"},
+    formatter:p=>`${p[0].name}<br><b>${eur(p[0].value)}</b>`},
+  xAxis:{type:"category",data:D.fechas,show:false,boundaryGap:false},
+  yAxis:{type:"value",show:false,min:"dataMin",max:"dataMax"},
+  series:[{type:"line",data:D.valores,smooth:.3,showSymbol:false,
+    lineStyle:{width:2.5,color:"#7aa2ff",shadowColor:"#7aa2ff",shadowBlur:12},
+    areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:"#7aa2ff55"},{offset:1,color:"#7aa2ff00"}])}}]});
+const ajustar=()=>{chart.resize();try{window.frameElement.style.height=c.offsetHeight+2+"px"}catch(e){}};
+new ResizeObserver(ajustar).observe(c);
+</script>
+"""
+    components.html(cabecera.replace("__D__", datos), height=260)
 
     main_col, side_col = st.columns([2.1, 1], gap="medium")
     with main_col, st.container(border=True, height=560):
