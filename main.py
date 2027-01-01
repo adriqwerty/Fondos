@@ -764,6 +764,121 @@ daily_eur = float(np.nan_to_num(last["1d (€)"]))
 daily_pct = float(np.nan_to_num(last["1d (%)"]))
 asof = pd.to_datetime(last["date"]).strftime("%d/%m/%Y") if len(portfolio) else "sin datos"
 
+
+# ==========================================================
+# CINTA DESLIZANTE DE VALORES LIQUIDATIVOS
+# ==========================================================
+
+ticker_data = resumen[["fund", "Precio VL"]].merge(
+    metrics_fund[["fund", "%_1d"]],
+    on="fund",
+    how="left"
+)
+
+ticker_data["orden"] = ticker_data["fund"].map(orden_dict)
+ticker_data = ticker_data.sort_values("orden", na_position="last")
+
+ticker_items = []
+
+for _, r in ticker_data.iterrows():
+    nombre = escape(str(r["fund"]))
+    vl = r["Precio VL"]
+    variacion = r["%_1d"]
+
+    precio_txt = (
+        f"{vl:,.3f} €".replace(",", "X").replace(".", ",").replace("X", ".")
+        if pd.notna(vl) else "Sin datos"
+    )
+
+    if pd.notna(variacion):
+        color = "#52d6a0" if variacion >= 0 else "#ff8793"
+        flecha = "▲" if variacion >= 0 else "▼"
+        cambio_txt = f"{flecha} {variacion:+.2f}%".replace(".", ",")
+    else:
+        color = "#a9b6ca"
+        cambio_txt = "—"
+
+    ticker_items.append(f"""
+        <div class="nova-ticker-item">
+            <span class="nova-ticker-name">{nombre}</span>
+            <b>{precio_txt}</b>
+            <strong style="color:{color}">{cambio_txt}</strong>
+        </div>
+    """)
+
+ticker_group = "".join(ticker_items)
+
+ticker_html = f"""
+<style>
+* {{ box-sizing:border-box; }}
+body {{
+    margin:0;
+    background:transparent;
+    font-family:Arial,sans-serif;
+}}
+.nova-ticker {{
+    height:42px;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    border-top:1px solid #29374d;
+    border-bottom:1px solid #29374d;
+    background:#111b2b;
+}}
+.nova-ticker-track {{
+    display:flex;
+    width:max-content;
+    animation:nova-scroll 55s linear infinite;
+}}
+.nova-ticker:hover .nova-ticker-track {{
+    animation-play-state:paused;
+}}
+.nova-ticker-group {{
+    display:flex;
+    align-items:center;
+    flex-shrink:0;
+}}
+.nova-ticker-item {{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:0 23px;
+    white-space:nowrap;
+    color:#e7edf7;
+    font-size:12px;
+    border-right:1px solid #29374d;
+}}
+.nova-ticker-name {{
+    color:#a9b6ca;
+    font-weight:600;
+}}
+.nova-ticker-item b {{
+    font-weight:700;
+}}
+.nova-ticker-item strong {{
+    font-size:11px;
+}}
+@keyframes nova-scroll {{
+    from {{ transform:translateX(0); }}
+    to {{ transform:translateX(-50%); }}
+}}
+@media(prefers-reduced-motion:reduce) {{
+    .nova-ticker-track {{ animation:none; }}
+}}
+</style>
+
+<div class="nova-ticker">
+    <div class="nova-ticker-track">
+        <div class="nova-ticker-group">{ticker_group}</div>
+        <div class="nova-ticker-group" aria-hidden="true">{ticker_group}</div>
+    </div>
+</div>
+"""
+
+if ticker_items:
+    components.html(ticker_html, height=44, scrolling=False)
+
+
 # ==========================================================
 # RESUMEN
 # ==========================================================
