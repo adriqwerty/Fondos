@@ -903,7 +903,7 @@ elif page == "Análisis":
             year = st.selectbox("Año", years, key="nova_year")
             months = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
             sel = monthly[monthly["year"] == year]
-                        porm = sel.set_index("month")
+            porm = sel.set_index("month")
             datos = json.dumps([
                 None if m not in porm.index or pd.isna(porm.at[m, "pct"]) else
                 {"value": round(float(porm.at[m, "pct"]), 2), "eur": eur(porm.at[m, "eur"], True)}
