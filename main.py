@@ -953,7 +953,7 @@ addEventListener("resize",()=>chart.resize());
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
 const chart=echarts.init(g);
-const texto=p=>p.data.share>=3.5?`${p.name}\n${p.data.rent}`:p.data.share>=1.8?p.data.rent:"";
+const texto=p=>p.data.share>=3.5?`${p.name}\n${p.data.rent}`:`{s|${p.name}}\n{s|${p.data.rent}}`;
 chart.setOption({animationDuration:1200,
   tooltip:{confine:true,backgroundColor:"rgba(23,34,54,.95)",borderColor:"#4a639b",textStyle:{color:"#fff"},
     extraCssText:"border-radius:12px",
@@ -961,7 +961,7 @@ chart.setOption({animationDuration:1200,
   series:[{type:"treemap",data:__D__,left:0,right:0,top:0,bottom:0,roam:false,nodeClick:false,breadcrumb:{show:false},
     levels:[{itemStyle:{borderColor:"transparent",borderWidth:0,gapWidth:4}}],
     itemStyle:{borderRadius:8},
-    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"truncate",formatter:texto},
+    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"break",formatter:texto,rich:{s:{fontSize:9,lineHeight:11,color:"#fff"}}},
     emphasis:{itemStyle:{shadowBlur:18,shadowColor:"#000a"}}}]});
 addEventListener("resize",()=>chart.resize());
 </script>
