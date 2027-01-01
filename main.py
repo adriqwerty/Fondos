@@ -934,11 +934,31 @@ addEventListener("resize",()=>chart.resize());
             components.html(barras.replace("__D__", datos), height=350)
         with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
-            fig = px.treemap(tree, path=["fund"], values="valor_actual", color="rentabilidad",
-                             color_continuous_scale=["#a8404d", "#34425c", "#23825f"], color_continuous_midpoint=0)
-            fig.update_traces(hovertemplate="<b>%{label}</b><br>%{value:,.2f} €<extra></extra>")
-            fig.update_layout(coloraxis_showscale=False)
-            plot(fig, 420, "treemap")
+            total = tree["valor_actual"].sum()
+            datos = json.dumps([
+                {"name": str(r["fund"]), "value": round(float(r["valor_actual"]), 2),
+                 "importe": eur(r["valor_actual"]), "peso": f"{r['valor_actual'] / total * 100:.1f}%",
+                 "rent": pct(r["rentabilidad"]),
+                 "itemStyle": {"color": "#23825f" if r["rentabilidad"] >= 0 else "#a8404d"}}
+                for _, r in tree.iterrows()
+            ])
+            mapa = r"""
+<div id="g" style="height:420px;font-family:sans-serif"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+const chart=echarts.init(g);
+chart.setOption({animationDuration:1200,
+  tooltip:{confine:true,backgroundColor:"#172236",borderColor:"#4a639b",textStyle:{color:"#fff"},
+    formatter:p=>p.data&&p.data.importe?`${p.name}<br><b style="font-size:18px">${p.data.importe}</b><br>Peso ${p.data.peso} · ${p.data.rent}`:""},
+  series:[{type:"treemap",data:__D__,left:0,right:0,top:0,bottom:0,roam:false,nodeClick:false,breadcrumb:{show:false},
+    itemStyle:{borderRadius:10,gapWidth:5,borderWidth:0},
+    label:{show:true,color:"#fff",overflow:"break",lineHeight:19,formatter:p=>`${p.name}\n{r|${p.data.rent}}`,
+      rich:{r:{fontSize:18,fontWeight:"bold",color:"#fff"}}},
+    emphasis:{itemStyle:{shadowBlur:18,shadowColor:"#000a"}}}]});
+addEventListener("resize",()=>chart.resize());
+</script>
+"""
+            components.html(mapa.replace("__D__", datos), height=430)
 
         calendar_table(monthly)
 
