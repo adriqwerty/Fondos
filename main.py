@@ -937,11 +937,11 @@ addEventListener("resize",()=>chart.resize());
             total = tree["valor_actual"].sum()
 
             def color(r):
-                for limite, tono in [(-5, "#b3303f"), (0, "#d0703c"), (3, "#a8902f"),
-                                     (8, "#6f9440"), (15, "#35905a")]:
+                for limite, tono in [(-5, "#df5f69"), (-2, "#a8505a"), (0, "#6b4450"),
+                                     (3, "#303947"), (8, "#3c6864"), (15, "#48947a")]:
                     if r < limite:
                         return tono
-                return "#0b6e4a"
+                return "#57c396"
 
             items = []
             for _, r in tree.iterrows():
@@ -989,9 +989,7 @@ chart.getZr().on("globalout",cerrar);
 addEventListener("resize",()=>{cerrar();chart.resize()});
 </script>
 """
-            components.html(mapa.replace("__D__", datos), height=460)
-            st.caption("Rentabilidad: 🟥 menos de −5% · 🟧 de −5 a 0% · 🟨 de 0 a 3% · "
-                       "🟩 más de 3% (cuanto más intenso, mejor)")
+            
             components.html(mapa.replace("__D__", datos), height=460)
 
         calendar_table(monthly)
