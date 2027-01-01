@@ -937,32 +937,39 @@ addEventListener("resize",()=>chart.resize());
             total = tree["valor_actual"].sum()
 
             def color(r):
-                fuerza = min(abs(r) / 20, 1)
-                claro, intenso = ((38, 74, 72), (30, 150, 105)) if r >= 0 else ((82, 52, 70), (196, 70, 85))
-                return "rgb(%d,%d,%d)" % tuple(a + (b - a) * fuerza for a, b in zip(claro, intenso))
+                for limite, tono in [(-5, "#b3303f"), (0, "#d0703c"), (3, "#a8902f"),
+                                     (8, "#6f9440"), (15, "#35905a")]:
+                    if r < limite:
+                        return tono
+                return "#0b6e4a"
 
-            datos = json.dumps([
-                {"name": str(r["fund"]), "value": round(float(r["valor_actual"]), 2),
-                 "importe": eur(r["valor_actual"]), "share": r["valor_actual"] / total * 100,
-                 "peso": f"{r['valor_actual'] / total * 100:.1f}%".replace(".", ","),
-                 "rent": pct(r["rentabilidad"]), "itemStyle": {"color": color(r["rentabilidad"])}}
-                for _, r in tree.iterrows()
-            ])
+            items = []
+            for _, r in tree.iterrows():
+                share = r["valor_actual"] / total * 100
+                item = {"name": str(r["fund"]), "value": round(float(max(r["valor_actual"], total * 0.035)), 2),
+                        "importe": eur(r["valor_actual"]), "peso": f"{share:.1f}%".replace(".", ","),
+                        "rent": pct(r["rentabilidad"]), "itemStyle": {"color": color(r["rentabilidad"])}}
+                if share < 3.5:
+                    item["label"] = {"fontSize": 9, "lineHeight": 12}
+                items.append(item)
+            datos = json.dumps(items)
+
             mapa = r"""
 <div style="position:relative;font-family:sans-serif">
   <div id="g" style="height:450px"></div>
-  <div id="z" style="position:absolute;pointer-events:none;opacity:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;color:#fff;border-radius:14px;border:2px solid #ffffff55;box-shadow:0 14px 36px #000c;transition:all .25s cubic-bezier(.2,.9,.3,1.2)"></div>
+  <div id="z" style="position:absolute;pointer-events:none;opacity:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;color:#fff;border-radius:14px;border:2px solid #ffffff55;box-shadow:0 14px 36px #000c"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
 const chart=echarts.init(g);
-const texto=p=>p.data.share>=3.5?`${p.name}\n${p.data.rent}`:`{s|${p.name}}\n{s|${p.data.rent}}`;
 chart.setOption({animationDuration:1200,
   series:[{type:"treemap",data:__D__,left:0,right:0,top:0,bottom:0,roam:false,nodeClick:false,breadcrumb:{show:false},
     levels:[{itemStyle:{borderColor:"transparent",borderWidth:0,gapWidth:4}}],
     itemStyle:{borderRadius:8},
-    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"break",formatter:texto,rich:{s:{fontSize:9,lineHeight:11,color:"#fff"}}}}]});
+    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"break",
+      formatter:p=>`${p.name}\n${p.data.peso}`}}]});
 const caja=(x,y,w,h)=>Object.assign(z.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});
+const suave="all .25s cubic-bezier(.2,.9,.3,1.2)";
 let actual=null;
 const cerrar=()=>{actual=null;z.style.opacity=0};
 chart.on("mouseover",p=>{
@@ -970,20 +977,21 @@ chart.on("mouseover",p=>{
   if(actual===p.dataIndex) return;
   actual=p.dataIndex;
   const r=chart.getModel().getSeriesByIndex(0).getData().getItemLayout(p.dataIndex);
-  z.style.transition="none"; caja(r.x,r.y,r.width,r.height); z.offsetWidth; z.style.transition="all .25s cubic-bezier(.2,.9,.3,1.2)";
+  z.style.transition="none"; caja(r.x,r.y,r.width,r.height); z.offsetWidth; z.style.transition=suave;
   z.style.background=p.data.itemStyle.color;
-  z.innerHTML=`<div style="font-size:14px;font-weight:600">${p.name}</div><div style="font-size:24px;font-weight:700;margin:6px 0">${p.data.rent}</div><div style="font-size:15px">${p.data.importe}</div><div style="font-size:12px;opacity:.8">Peso ${p.data.peso}</div>`;
+  z.innerHTML=`<div style="font-size:14px;font-weight:600">${p.name}</div><div style="font-size:24px;font-weight:700;margin:6px 0">${p.data.rent}</div><div style="font-size:15px">${p.data.importe}</div><div style="font-size:12px;opacity:.85">Peso ${p.data.peso}</div>`;
   const W=Math.min(Math.max(r.width*1.12,190),g.clientWidth), H=Math.min(Math.max(r.height*1.12,135),g.clientHeight);
   const parte=(pos,libre)=>libre>0?Math.min(Math.max(pos/libre,0),1):.5;
-  const fx=parte(r.x,g.clientWidth-r.width), fy=parte(r.y,g.clientHeight-r.height);
-  z.style.opacity=1; z.offsetWidth;
-  caja(r.x-(W-r.width)*fx, r.y-(H-r.height)*fy, W, H);
+  caja(r.x-(W-r.width)*parte(r.x,g.clientWidth-r.width), r.y-(H-r.height)*parte(r.y,g.clientHeight-r.height), W, H);
   z.style.opacity=1;
 });
 chart.getZr().on("globalout",cerrar);
 addEventListener("resize",()=>{cerrar();chart.resize()});
 </script>
 """
+            components.html(mapa.replace("__D__", datos), height=460)
+            st.caption("Rentabilidad: 🟥 menos de −5% · 🟧 de −5 a 0% · 🟨 de 0 a 3% · "
+                       "🟩 más de 3% (cuanto más intenso, mejor)")
             components.html(mapa.replace("__D__", datos), height=460)
 
         calendar_table(monthly)
