@@ -897,7 +897,7 @@ elif page == "Análisis":
         monthly["pct"] = monthly["eur"] / base.replace(0, np.nan) * 100
 
         left, right = st.columns(2, gap="medium")
-        with left, st.container(border=True):
+        with left, st.container(border=True, height=800):
             card_title("Rentabilidad por mes")
             years = sorted(monthly["year"].unique().astype(int), reverse=True)
             year = st.selectbox("Año", years, key="nova_year")
@@ -932,7 +932,7 @@ addEventListener("resize",()=>chart.resize());
 </script>
 """
             components.html(barras.replace("__D__", datos), height=350)
-        with right, st.container(border=True):
+         with right, st.container(border=True, height=800):
             card_title("Peso y resultado por fondo")
             total = tree["valor_actual"].sum()
 
