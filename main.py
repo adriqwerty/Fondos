@@ -8,7 +8,7 @@ from html import escape
 import json
 import streamlit.components.v1 as components
 import numpy as np
-import estilo
+#import estilo
 #estilo.aplicar()
 # ==========================================================
 # 🌌 NOVA · WEALTH INTELLIGENCE 3.0
