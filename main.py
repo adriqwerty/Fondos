@@ -950,7 +950,7 @@ addEventListener("resize",()=>chart.resize());
             ])
             mapa = r"""
 <div style="position:relative;font-family:sans-serif">
-  <div id="g" style="height:600px"></div>
+  <div id="g" style="height:450px"></div>
   <div id="z" style="position:absolute;pointer-events:none;opacity:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;color:#fff;border-radius:14px;border:2px solid #ffffff55;box-shadow:0 14px 36px #000c;transition:all .25s cubic-bezier(.2,.9,.3,1.2)"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
@@ -984,7 +984,7 @@ chart.getZr().on("globalout",cerrar);
 addEventListener("resize",()=>{cerrar();chart.resize()});
 </script>
 """
-            components.html(mapa.replace("__D__", datos), height=470)
+            components.html(mapa.replace("__D__", datos), height=460)
 
         calendar_table(monthly)
 
