@@ -935,30 +935,38 @@ addEventListener("resize",()=>chart.resize());
         with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
             total = tree["valor_actual"].sum()
+
+            def color(r):
+                fuerza = min(abs(r) / 20, 1)
+                claro, intenso = ((38, 74, 72), (30, 150, 105)) if r >= 0 else ((82, 52, 70), (196, 70, 85))
+                return "rgb(%d,%d,%d)" % tuple(a + (b - a) * fuerza for a, b in zip(claro, intenso))
+
             datos = json.dumps([
                 {"name": str(r["fund"]), "value": round(float(r["valor_actual"]), 2),
-                 "importe": eur(r["valor_actual"]), "peso": f"{r['valor_actual'] / total * 100:.1f}%",
-                 "rent": pct(r["rentabilidad"]),
-                 "itemStyle": {"color": "#23825f" if r["rentabilidad"] >= 0 else "#a8404d"}}
+                 "importe": eur(r["valor_actual"]), "share": r["valor_actual"] / total * 100,
+                 "peso": f"{r['valor_actual'] / total * 100:.1f}%".replace(".", ","),
+                 "rent": pct(r["rentabilidad"]), "itemStyle": {"color": color(r["rentabilidad"])}}
                 for _, r in tree.iterrows()
             ])
             mapa = r"""
-<div id="g" style="height:420px;font-family:sans-serif"></div>
+<div id="g" style="height:460px;font-family:sans-serif"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
 const chart=echarts.init(g);
+const texto=p=>p.data.share>=3.5?`${p.name}\n${p.data.rent}`:p.data.share>=1.8?p.data.rent:"";
 chart.setOption({animationDuration:1200,
-  tooltip:{confine:true,backgroundColor:"#172236",borderColor:"#4a639b",textStyle:{color:"#fff"},
+  tooltip:{confine:true,backgroundColor:"rgba(23,34,54,.95)",borderColor:"#4a639b",textStyle:{color:"#fff"},
+    extraCssText:"border-radius:12px",
     formatter:p=>p.data&&p.data.importe?`${p.name}<br><b style="font-size:18px">${p.data.importe}</b><br>Peso ${p.data.peso} · ${p.data.rent}`:""},
   series:[{type:"treemap",data:__D__,left:0,right:0,top:0,bottom:0,roam:false,nodeClick:false,breadcrumb:{show:false},
-    itemStyle:{borderRadius:10,gapWidth:5,borderWidth:0},
-    label:{show:true,color:"#fff",overflow:"break",lineHeight:19,formatter:p=>`${p.name}\n{r|${p.data.rent}}`,
-      rich:{r:{fontSize:18,fontWeight:"bold",color:"#fff"}}},
+    levels:[{itemStyle:{borderColor:"transparent",borderWidth:0,gapWidth:4}}],
+    itemStyle:{borderRadius:8},
+    label:{show:true,position:"inside",color:"#fff",fontSize:12,fontWeight:600,lineHeight:18,overflow:"truncate",formatter:texto},
     emphasis:{itemStyle:{shadowBlur:18,shadowColor:"#000a"}}}]});
 addEventListener("resize",()=>chart.resize());
 </script>
 """
-            components.html(mapa.replace("__D__", datos), height=430)
+            components.html(mapa.replace("__D__", datos), height=470)
 
         calendar_table(monthly)
 
