@@ -806,11 +806,9 @@ D.facts.forEach(([nombre,v,p])=>{
   k.innerHTML=`<div class="lab">${nombre}</div><b></b><span>${v<0?"▼":"▲"} ${p}</span>`;
   f.appendChild(k); contar(k.querySelector("b"),v,true);
 });
-const ajustar=()=>{try{window.frameElement.style.height=c.offsetHeight+2+"px"}catch(e){}};
-new ResizeObserver(ajustar).observe(c);
 </script>
 """
-    components.html(cabecera.replace("__D__", datos), height=260)
+    components.html(cabecera.replace("__D__", datos), height=250)
 
     main_col, side_col = st.columns([2.1, 1], gap="medium")
     with main_col, st.container(border=True, height=560):
@@ -879,17 +877,26 @@ addEventListener("resize",()=>chart.resize());
         ])
         lista = """
 <style>
-body{margin:0;font-family:sans-serif;color:#f1f5fb;font-variant-numeric:tabular-nums}
-#l{height:470px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#2c3a52 transparent}
-.f{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 10px;margin-bottom:6px;border-radius:12px;background:#ffffff08;border:1px solid transparent;transition:transform .2s,background .2s,border-color .2s;animation:entra .5s both}
-.f:hover{transform:translateX(5px);background:#1f2f52;border-color:#4a639b}
-@keyframes entra{from{opacity:0;transform:translateY(10px)}}
-.p{width:26px;height:26px;border-radius:8px;background:#24375c;color:#a9c1ff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.n{font-size:13px;font-weight:600}.v{font-size:11px;color:#8fa0ba;margin-top:2px}
-.d{text-align:right;font-size:14px;font-weight:700}
-.r{font-size:11px;font-weight:700;margin-top:2px}
-.b{grid-column:2/4;height:5px;border-radius:5px;background:#ffffff0d;overflow:hidden}
-.b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3d66d6,#7ae0ff);box-shadow:0 0 10px #7aa2ff;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+body{margin:0;font-family:sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#c{position:relative;overflow:hidden;box-sizing:border-box;height:240px;display:flex;flex-direction:column;justify-content:center;border-radius:22px;border:1px solid #33456e;background:linear-gradient(135deg,#1d2f5c,#141d33 60%,#12202f)}
+#c:before{content:"";position:absolute;width:420px;height:420px;left:-120px;top:-220px;border-radius:50%;background:radial-gradient(#4f7dff66,transparent 70%);animation:luz 9s ease-in-out infinite alternate}
+@keyframes luz{to{transform:translate(260px,60px)}}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:0 28px}
+.lab{font-size:13px;color:#a9b6ca}
+#t{font-size:clamp(34px,5vw,54px);font-weight:800;letter-spacing:-.03em;margin:4px 0;white-space:nowrap}
+#f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.k{min-width:140px;padding:14px 18px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17;transition:transform .25s,box-shadow .25s,border-color .25s}
+.k:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 10px 26px #0008}
+.k b{display:block;font-size:22px;margin:6px 0;color:var(--c);white-space:nowrap}
+.k span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--c);background:#ffffff12;white-space:nowrap}
+@media(max-width:900px){
+  .top{flex-direction:column;align-items:stretch;gap:14px;padding:0 12px}
+  #f{gap:6px}
+  .k{min-width:0;padding:10px 6px;text-align:center}
+  .k .lab{font-size:11px}
+  .k b{font-size:clamp(12px,3.7vw,20px)}
+  .k span{font-size:11px;padding:2px 6px}
+}
 </style>
 <div id="l"></div>
 <script>
