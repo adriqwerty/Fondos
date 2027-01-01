@@ -897,7 +897,7 @@ elif page == "Análisis":
         monthly["pct"] = monthly["eur"] / base.replace(0, np.nan) * 100
 
         left, right = st.columns(2, gap="medium")
-        with left, st.container(border=True, height=800):
+        with left, st.container(border=True):
             card_title("Rentabilidad por mes")
             years = sorted(monthly["year"].unique().astype(int), reverse=True)
             year = st.selectbox("Año", years, key="nova_year")
@@ -910,7 +910,7 @@ elif page == "Análisis":
                 for m in range(1, 13)
             ])
             barras = r"""
-<div id="g" style="height:600px;font-family:sans-serif"></div>
+<div id="g" style="height:340px;font-family:sans-serif"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
 <script>
 const D=__D__, M="Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split(" ");
@@ -931,8 +931,8 @@ chart.setOption({animationDuration:1200,animationEasing:"cubicOut",animationDela
 addEventListener("resize",()=>chart.resize());
 </script>
 """
-            components.html(barras.replace("__D__", datos), height=610)
-        with right, st.container(border=True, height=800):
+            components.html(barras.replace("__D__", datos), height=350)
+        with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
             total = tree["valor_actual"].sum()
 
@@ -950,7 +950,7 @@ addEventListener("resize",()=>chart.resize());
             ])
             mapa = r"""
 <div style="position:relative;font-family:sans-serif">
-  <div id="g" style="height:680px"></div>
+  <div id="g" style="height:600px"></div>
   <div id="z" style="position:absolute;pointer-events:none;opacity:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;color:#fff;border-radius:14px;border:2px solid #ffffff55;box-shadow:0 14px 36px #000c;transition:all .25s cubic-bezier(.2,.9,.3,1.2)"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
