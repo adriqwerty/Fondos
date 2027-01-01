@@ -903,15 +903,35 @@ elif page == "Análisis":
             year = st.selectbox("Año", years, key="nova_year")
             months = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
             sel = monthly[monthly["year"] == year]
-            fig = go.Figure(go.Bar(
-                x=[months[int(m) - 1] for m in sel["month"]], y=sel["pct"].round(2),
-                customdata=[[pct(p), eur(e, True)] for p, e in zip(sel["pct"], sel["eur"])],
-                marker_color=[UP if v >= 0 else DOWN for v in sel["pct"]],
-                hovertemplate="<b>%{x}</b><br>%{customdata[0]}<br>%{customdata[1]}<extra></extra>",
-            ))
-            fig.update_xaxes(type="category", categoryorder="array", categoryarray=months, range=[-0.5, 11.5])
-            fig.update_yaxes(ticksuffix="%")
-            plot(fig, 340, "monthly")
+                        porm = sel.set_index("month")
+            datos = json.dumps([
+                None if m not in porm.index or pd.isna(porm.at[m, "pct"]) else
+                {"value": round(float(porm.at[m, "pct"]), 2), "eur": eur(porm.at[m, "eur"], True)}
+                for m in range(1, 13)
+            ])
+            barras = r"""
+<div id="g" style="height:340px;font-family:sans-serif"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+const D=__D__, M="Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split(" ");
+const pct=n=>(n>=0?"+":"")+n.toFixed(2).replace(".",",")+"%";
+const barra=d=>{if(!d) return null; const up=d.value>=0, c=up?"82,214,160":"255,135,147";
+  return {...d, itemStyle:{borderRadius:up?[8,8,0,0]:[0,0,8,8],
+    color:new echarts.graphic.LinearGradient(0,up?0:1,0,up?1:0,[{offset:0,color:`rgb(${c})`},{offset:1,color:`rgba(${c},.25)`}])},
+    label:{position:up?"top":"bottom"}}};
+const chart=echarts.init(g);
+chart.setOption({animationDuration:1200,animationEasing:"cubicOut",animationDelay:i=>i*70,
+  grid:{left:0,right:0,top:28,bottom:8,containLabel:true},
+  tooltip:{trigger:"item",confine:true,backgroundColor:"#172236",borderColor:"#4a639b",textStyle:{color:"#fff"},
+    formatter:p=>`${M[p.dataIndex]}<br><b style="font-size:18px">${pct(p.data.value)}</b><br>${p.data.eur}`},
+  xAxis:{type:"category",data:M,axisLine:{show:false},axisTick:{show:false},axisLabel:{color:"#8fa0ba"}},
+  yAxis:{type:"value",splitLine:{lineStyle:{color:"#2c3a5280"}},axisLabel:{color:"#8fa0ba",formatter:"{value}%"}},
+  series:[{type:"bar",barMaxWidth:34,data:D.map(barra),emphasis:{itemStyle:{shadowBlur:16,shadowColor:"#7aa2ff88"}},
+    label:{show:true,color:"#c3cde0",fontSize:10,formatter:p=>pct(p.value)}}]});
+addEventListener("resize",()=>chart.resize());
+</script>
+"""
+            components.html(barras.replace("__D__", datos), height=350)
         with right, st.container(border=True):
             card_title("Peso y resultado por fondo")
             fig = px.treemap(tree, path=["fund"], values="valor_actual", color="rentabilidad",
