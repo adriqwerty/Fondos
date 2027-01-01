@@ -579,6 +579,19 @@ td:last-child{border-radius:0 12px 12px 0}
 .track{display:inline-block;width:40px;height:6px;border-radius:6px;background:#0e1626;margin-right:8px;vertical-align:middle}
 .track i{display:block;height:6px;border-radius:6px;background:var(--c)}
 small{display:block;color:#8fa0ba;font-size:11px}
+.card{background:linear-gradient(160deg,#18264a,#121a2c 45%);border-color:#33456e}
+td{height:64px;background:#ffffff08;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;transition:background .25s,border-color .25s,transform .25s;animation:entra .5s both}
+tbody tr:hover td{background:#243a6a;border-color:#5b82ee;transform:translateY(-3px)}
+tbody tr:nth-child(2) td{animation-delay:.05s}tbody tr:nth-child(3) td{animation-delay:.1s}
+tbody tr:nth-child(4) td{animation-delay:.15s}tbody tr:nth-child(n+5) td{animation-delay:.2s}
+@keyframes entra{from{opacity:0}}
+td:first-child{font-size:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,#172236),#172236)}
+.track{width:90px;height:8px;background:#ffffff12}
+.track i{height:8px;background:linear-gradient(90deg,#3d66d6,#7ae0ff);box-shadow:0 0 10px #7aa2ff}
+.pill{min-width:62px;text-align:center;border:1px solid #ffffff14}
+.pill.up{border-color:#52d6a055}.pill.down{border-color:#ff879355}
+.pill.up::before{content:"▲ ";font-size:9px}.pill.down::before{content:"▼ ";font-size:9px}
+@media(max-width:700px){th:first-child,td:first-child{position:sticky;left:0;z-index:2}th:first-child{background:#141f33}}
 </style>
 <div class="card"><div class="bar"><input type="search" placeholder="Buscar fondo" aria-label="Buscar fondo"></div>
 <div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div></div>
